@@ -9,6 +9,7 @@ description = "F1 lap-time prediction, tyre degradation and pit-stop decision en
 readme = "README.md"
 requires-python = ">=3.10"
 authors = [{ name = "Arnav Yadav" }]
+license = { text = "MIT" }
 dependencies = ["numpy>=1.26", "pandas>=2.0", "scipy>=1.11", "scikit-learn>=1.5", "pyarrow>=14",
                 "matplotlib>=3.8", "fastf1>=3.8"]
 
