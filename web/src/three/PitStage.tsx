@@ -5,13 +5,12 @@ import * as THREE from "three";
 import { MutableRefObject, RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { ContactShadows } from "@react-three/drei";
+import { ContactShadows, Environment, Lightformer } from "@react-three/drei";
 import { reducedMotion } from "../data";
 import { DPR, Safe3D } from "../ui/safety";
 import { Car } from "./Car";
 import { CarModel, hasCar } from "./CarModel";
-import { Studio } from "./Scenes";
-import Warehouse from "./Warehouse";
+import Warehouse, { KEY_LAMP } from "./Warehouse";
 
 type El = RefObject<HTMLElement | null>;
 type Nodes = MutableRefObject<(HTMLElement | null)[]>;
@@ -29,10 +28,11 @@ const smooth = (t: number) => t * t * (3 - 2 * t);
 
 type Overlay = { lines: (SVGPolylineElement | null)[]; dots: (SVGCircleElement | null)[]; labels: (HTMLDivElement | null)[]; wrap: HTMLDivElement | null };
 
-function Rig({ hero, slot, car, dim, strip, points, nodes, overlay, room }: {
-  hero: El; slot: El; car: RefObject<THREE.Group | null>; room: RefObject<THREE.Group | null>; dim: MutableRefObject<number>; strip: RefObject<THREE.Group | null>;
+function Rig({ hero, slot, car, dim, strip, points, nodes, overlay, room, keyLight }: {
+  keyLight: RefObject<THREE.SpotLight | null>; hero: El; slot: El; car: RefObject<THREE.Group | null>; room: RefObject<THREE.Group | null>; dim: MutableRefObject<number>; strip: RefObject<THREE.Group | null>;
   points: number[][]; nodes: Nodes; overlay: MutableRefObject<Overlay>;
 }) {
+  const night = useMemo(() => new THREE.Color("#060a15"), []), black = useMemo(() => new THREE.Color("#000000"), []);
   const t = useMemo(() => ({ v: new THREE.Vector3(), dir: new THREE.Vector3(), g: new THREE.Vector3(), h: new THREE.Vector3(), p: new THREE.Vector3() }), []);
   useFrame(({ camera, pointer, clock, size, scene }, dt) => {
     const cam = camera as THREE.PerspectiveCamera, g = car.current;
@@ -57,10 +57,11 @@ function Rig({ hero, slot, car, dim, strip, points, nodes, overlay, room }: {
     cam.position.x += (tx - cam.position.x) * k;
     cam.position.y += (ty - cam.position.y) * k;
     cam.position.z = dist;
-    cam.lookAt(cam.position.x * 0.15, phone ? 0.5 - dist * 0.14 : 0.78, 0);
+    cam.lookAt(cam.position.x * 0.15, phone ? 0.5 - dist * 0.165 : 0.78, 0);
     cam.updateMatrixWorld();
     const fog = scene.fog as THREE.Fog | null;
-    if (fog) { fog.near = dist + 3.5; fog.far = dist + 8 + 40 * d; }
+    if (fog) { fog.near = dist + 3.5; fog.far = dist + 8 + 40 * d; fog.color.lerpColors(black, night, d); }
+    if (scene.background instanceof THREE.Color) scene.background.lerpColors(black, night, d);
 
     // garage pose: cast a ray through the slot's centre onto the z = 0 plane and size the car to the slot
     let scale = 1;
@@ -80,7 +81,9 @@ function Rig({ hero, slot, car, dim, strip, points, nodes, overlay, room }: {
     g.rotation.set(0.12 * e, TURN * e, 0);
     if (strip.current) strip.current.visible = d > 0.02;
     // the room sinks with the car so the floor never cuts through it mid-flight (it is fading out by then)
-    if (room.current) room.current.position.y = Math.min(0, g.position.y);
+    if (room.current) { room.current.position.y = Math.min(0, g.position.y); room.current.visible = d > 0.01; }
+    // the key light stays aimed at the car wherever it flies
+    if (keyLight.current && keyLight.current.target !== g) keyLight.current.target = g;
 
     // spec hotspots inside the garage panel, once the car has landed
     const landed = e > 0.97 && sr;
@@ -132,7 +135,7 @@ function LightStrip() {
 }
 
 export default function PitStage({ hero, slot, compound, spin, points, nodes }: Props) {
-  const car = useRef<THREE.Group>(null), room = useRef<THREE.Group>(null), strip = useRef<THREE.Group>(null), dim = useRef(1);
+  const keyRef = useRef<THREE.SpotLight>(null), car = useRef<THREE.Group>(null), room = useRef<THREE.Group>(null), strip = useRef<THREE.Group>(null), dim = useRef(1);
   const overlay = useRef<Overlay>({ lines: [], dots: [], labels: [], wrap: null });
   // render only while the hero or the garage panel is on screen; otherwise the last frame stays
   const [live, setLive] = useState(true);
@@ -154,16 +157,22 @@ export default function PitStage({ hero, slot, compound, spin, points, nodes }: 
       <Safe3D label="Garage">{(key, onLost) => (
         <Canvas key={key} dpr={DPR} frameloop={live ? "always" : "never"} camera={{ position: [0.3, 1.2, 12], fov: 26 }}
           onCreated={({ gl }) => { gl.localClippingEnabled = true; onLost(gl); }}>
-          <Studio floor={false} />
-          <color attach="background" args={["#000000"]} />
-          <fog attach="fog" args={["#000000", 14, 60]} />
+          {/* one light: the key spot from the top-right corner lamp. The soft environment only gives the paint reflections. */}
+          <ambientLight intensity={0.05} color="#9fb4dd" />
+          <spotLight ref={keyRef} position={KEY_LAMP} angle={0.42} penumbra={0.65} intensity={320} decay={1.4} distance={60} color="#eef3ff" />
+          <Environment resolution={128} frames={1}>
+            <Lightformer form="rect" intensity={1.8} color="#cfdcff" position={[6, 6, 4]} rotation={[-0.6, 0.7, 0]} scale={[6, 1.4, 1]} />
+            <Lightformer form="rect" intensity={0.35} color="#6f86b3" position={[0, 5, -6]} rotation-x={Math.PI / 2.4} scale={[12, 1, 1]} />
+          </Environment>
+          <color attach="background" args={["#060a15"]} />
+          <fog attach="fog" args={["#060a15", 14, 60]} />
           <group ref={room}><Warehouse dim={dim} /></group>
           <group ref={car}>
             {hasCar() ? <CarModel compound={compound} spin={spin} /> : <Car compound={compound} spin={spin} />}
             <group ref={strip}><LightStrip /></group>
             <ContactShadows position={[0, 0.005, 0]} opacity={0.75} scale={9} blur={2.4} far={2} frames={1} />
           </group>
-          <Rig room={room} hero={hero} slot={slot} car={car} dim={dim} strip={strip} points={points} nodes={nodes} overlay={overlay} />
+          <Rig keyLight={keyRef} room={room} hero={hero} slot={slot} car={car} dim={dim} strip={strip} points={points} nodes={nodes} overlay={overlay} />
         </Canvas>)}
       </Safe3D>
       <div ref={(el) => { overlay.current.wrap = el; }} style={{ position: "absolute", inset: 0 }}>

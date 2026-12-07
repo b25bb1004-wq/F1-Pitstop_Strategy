@@ -1,5 +1,5 @@
-/* Pitwall · F1 broadcast language. Carbon black, F1 red, white. Barlow Condensed for display,
-   Barlow for UI, JetBrains Mono for telemetry. See web/DESIGN.md. */
+/* Pitwall · F1 broadcast language. Carbon black, F1 red, white. Saira for display and UI (racing-technical),
+   IBM Plex Mono for telemetry. See web/DESIGN.md. */
 :root {
   --bg: #000000; --bg-2: #070707; --panel: #0c0c0d; --panel-2: #151516; --panel-3: #1f1f21;
   --line: #232325; --line-2: #343437;
@@ -7,9 +7,9 @@
   --red: #e10600; --red-hi: #ff1e1e; --red-text: #ff4d45; --red-glow: rgba(225, 6, 0, .45);
   --blue: #2a8bdb; --green: #2ba84a; --purple: #a855f7; --tgreen: #19c26b; --yellow: #ffd12e;
   --soft: #e8002d; --medium: #ffd12e; --hard: #f0f0ec; --inter: #43b02a; --wet: #0067ad;
-  --display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
-  --ui: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --display: "Saira", system-ui, sans-serif;
+  --ui: "Saira", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --r: 6px; --r-sm: 4px;
   --ease: cubic-bezier(.2, .8, .2, 1); --fast: 150ms; --med: 280ms;
   --cut: 14px;
@@ -180,7 +180,7 @@ button.chip:active, .btn:active, .seg button:active { transform: scale(.97); }
 .call.box .wave i { background: var(--red); }
 .figs { display: grid; grid-template-rows: auto auto; }
 .ringfig { display: flex; align-items: center; gap: 18px; padding: 20px 22px; border-bottom: 1px solid var(--line); }
-.ring { width: 92px; height: 92px; flex: none; }
+.ring { width: 92px; height: 92px; flex: none; overflow: visible; } /* the arc glow must not be clipped to the svg box */
 .ring text { font-family: var(--display); font-weight: 700; }
 .figrow { display: grid; grid-template-columns: 1fr 1fr; }
 .fig { padding: 16px 22px; border-left: 1px solid var(--line); }

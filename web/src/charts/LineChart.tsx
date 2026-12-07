@@ -120,7 +120,7 @@ export default function LineChart(p: Props) {
         {p.yLabel && <text className="axis-title" x={ml} y={mt - 2 < 8 ? 8 : mt - 2} textAnchor="start" dy={-2}>{p.yLabel}</text>}
         {(p.markers || []).map((m, i) => (
           <g key={i}><line x1={X(m.x)} x2={X(m.x)} y1={mt} y2={H - mb} stroke={m.color || "#4a4a58"} strokeWidth={1} />
-            {m.label && <text x={X(m.x) + 4} y={mt + 10} style={{ fill: m.color || "#8c8c99", fontFamily: "Barlow Condensed", fontWeight: 700, letterSpacing: ".08em" }}>{m.label}</text>}</g>
+            {m.label && <text x={X(m.x) + 4} y={mt + 10} style={{ fill: m.color || "#8c8c99", fontFamily: "Saira", fontWeight: 700, letterSpacing: ".08em" }}>{m.label}</text>}</g>
         ))}
         {p.series.map((s) => s.kind === "area" ? <path key={s.id + "a"} d={area(s)} fill={s.color} opacity={0.1} /> : null)}
         {p.series.map((s) => s.kind === "bars" ? vis(s.points).map((d, i) => {
@@ -136,7 +136,7 @@ export default function LineChart(p: Props) {
         {placeEnds(endLabels.map((s) => { const v = vis(s.points), d = v[v.length - 1]; return { s, d, x: X(d[0]), y: Y(d[1]) }; })).map(({ s, d, x, y, ly }) => (
           <g key={s.id + "e"}><circle cx={x} cy={y} r={4} fill={s.color} stroke={SURFACE} strokeWidth={2} />
             {Math.abs(ly - y) > 2 && <line x1={x + 4} y1={y} x2={x + 10} y2={ly} stroke={s.color} strokeWidth={1} />}
-            <text x={x + 12} y={ly + 4} style={{ fill: "#f5f5f7", fontFamily: "Barlow Condensed", fontWeight: 700, fontSize: 13 }}>{s.label} {fy(d[1])}</text></g>))}
+            <text x={x + 12} y={ly + 4} style={{ fill: "#f5f5f7", fontFamily: "Saira", fontWeight: 700, fontSize: 13 }}>{s.label} {fy(d[1])}</text></g>))}
         {p.playhead != null && <line x1={X(p.playhead)} x2={X(p.playhead)} y1={mt} y2={H - mb} stroke="#e10600" strokeWidth={1.5} />}
         {hx != null && <line className="xhair" x1={X(hx)} x2={X(hx)} y1={mt} y2={H - mb} />}
         {hx != null && p.series.map((s) => { const d = covers(s, hx) ? nearest(s, hx) : null; return d && s.kind !== "bars" ? <circle key={s.id + "h"} cx={X(d[0])} cy={Y(d[1])} r={4.5} fill={s.color} stroke={SURFACE} strokeWidth={2} /> : null; })}

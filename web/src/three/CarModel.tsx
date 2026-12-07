@@ -91,8 +91,8 @@ function sidewallText() {
   const c = document.createElement("canvas"); c.width = 2048; c.height = 64;
   const g = c.getContext("2d")!;
   g.clearRect(0, 0, 2048, 64);
-  g.font = "italic 800 40px 'Barlow Condensed', 'Arial Narrow', sans-serif"; g.textBaseline = "middle"; g.fillStyle = "#f5f5f7";
-  for (let i = 0; i < 3; i++) { const x0 = i * 682; g.fillText("PITWALL", x0 + 40, 34); g.font = "600 28px 'Barlow Condensed', sans-serif"; g.fillText("P-SPEC  18\"", x0 + 260, 35); g.font = "italic 800 40px 'Barlow Condensed', sans-serif"; }
+  g.font = "italic 800 40px 'Saira', sans-serif"; g.textBaseline = "middle"; g.fillStyle = "#f5f5f7";
+  for (let i = 0; i < 3; i++) { const x0 = i * 682; g.fillText("PITWALL", x0 + 40, 34); g.font = "600 28px 'Saira', sans-serif"; g.fillText("P-SPEC  18\"", x0 + 260, 35); g.font = "italic 800 40px 'Saira', sans-serif"; }
   sidewall = new THREE.CanvasTexture(c); sidewall.colorSpace = THREE.SRGBColorSpace; sidewall.anisotropy = 8;
   return sidewall;
 }
