@@ -1,0 +1,37 @@
+/* Proof page in the glass UI (matches Pit Wall). Every selector is scoped to .v-proof so nothing leaks to other views. */
+
+/* header: calm, like Pit Wall's hero card */
+.v-proof .kicker { font: 500 11px/1.2 var(--ui); letter-spacing: .16em; text-transform: uppercase; color: var(--text-3); }
+.v-proof .kicker::before { display: none; }
+.v-proof .title {
+  font: 700 clamp(32px, 3.6vw, 44px)/1.02 var(--display); font-style: normal; text-transform: uppercase;
+  letter-spacing: -.01em; color: #fff; margin: 10px 0 0;
+}
+.v-proof .lede { color: var(--text-2); max-width: 64ch; font-size: 16px; margin: 12px 0 0; }
+
+/* panels: glass recipe from .wall .deck */
+.v-proof .deck {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .02));
+  border: 1px solid rgba(255, 255, 255, .12); border-radius: 18px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .10);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+}
+.v-proof .deck.cut { clip-path: none; border-radius: 18px; }
+
+/* tables: transparent header, lighter row lines; the Pitwall row keeps its tint */
+.v-proof .tbl th { background: transparent; }
+.v-proof .tbl th, .v-proof .tbl td { border-bottom-color: rgba(255, 255, 255, .07); }
+
+/* headline stat cards: upright monospace numbers; the purple (best) one stays purple */
+.v-proof .stat b {
+  font: 700 clamp(34px, 3.4vw, 46px)/1 var(--mono); font-style: normal; letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+}
+.v-proof .stat b.p { color: var(--purple); }
+
+/* comparison bars: fully rounded tracks, highlighted bar stays red */
+.v-proof .vs-row .track-bar { background: rgba(255, 255, 255, .06); border-radius: 999px; }
+.v-proof .vs-row .track-bar i { border-radius: 999px; }
+
+/* the four method cards: small "Step n" label instead of the big red numeral */
+.v-proof .steps .n { font: 500 11px/1.2 var(--ui); letter-spacing: .16em; text-transform: uppercase; color: var(--text-3); }
