@@ -197,6 +197,9 @@ export default function PitWall({ data }: { data: Data }) {
   const root = useReveal(ready ? "wall" : "");
   if (!r) return <div ref={root} />;
   const agree = r.pitNow ? r.pPit : 1 - r.pPit;
+  const CLOSE = 0.7; // below this share of the 30 models agreeing, show the call as a close call
+  const close = agree < CLOSE;
+  const AMBER = "#ffd12e"; // same value as --yellow; Ring sets stroke as an SVG attribute, so a literal is needed
   const regime = { green: 0, sc: 1, vsc: 2 }[st.status as "green"];
   const w = r.window, best = w.reduce((m: any, x: any) => (x.delta < m.delta ? x : m), w[0]);
   const maxD = Math.max(...w.map((x: any) => x.delta), 1);
@@ -234,8 +237,8 @@ export default function PitWall({ data }: { data: Data }) {
           <section className={`deck call rv ${r.pitNow ? "box" : ""}`} aria-label="Pit wall call" data-explain="call">
             <Radio r={r} st={st} />
             <div className="figs">
-              <div className="ringfig" data-explain="ring"><Ring value={agree * 100} color={r.pitNow ? "#e10600" : "#19c26b"} label="Bootstrap agreement" />
-                <div><div className="label">Model agreement</div><div style={{ color: "var(--text-2)", fontSize: 14, marginTop: 4 }}>{Math.round(agree * 30)} of 30 refitted models make the same call</div></div></div>
+              <div className="ringfig" data-explain="ring"><Ring value={agree * 100} color={close ? AMBER : r.pitNow ? "#e10600" : "#19c26b"} label="Bootstrap agreement" />
+                <div><div className="label" style={close ? { color: "var(--yellow)" } : undefined}>{close ? "Close call" : "Model agreement"}</div><div style={{ color: "var(--text-2)", fontSize: 14, marginTop: 4 }}>{close ? `Only ${Math.round(agree * 30)} of 30 refitted models make the same call` : `${Math.round(agree * 30)} of 30 refitted models make the same call`}</div></div></div>
               <div className="figrow">
                 <div className="fig"><b className="mono">{fmt(Math.abs(r.gain), 2)}<small style={{ fontSize: 14, color: "var(--text-3)" }}> s</small></b><span>expected gain of the call</span></div>
                 <div className="fig"><b className="mono">{fmt(r.pitLoss[regime], 1)}<small style={{ fontSize: 14, color: "var(--text-3)" }}> s</small></b><span>pit loss {st.status === "green" ? "under green" : st.status === "sc" ? "under SC" : "under VSC"}</span></div>
