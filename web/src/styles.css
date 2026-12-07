@@ -31,7 +31,10 @@ p { text-wrap: pretty; }
 .icon { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
 /* ---------- surfaces: carbon + engineering grid ---------- */
-.backdrop { position: fixed; inset: 0; z-index: -2; pointer-events: none; background: #000; }
+.backdrop { position: fixed; inset: 0; z-index: -2; pointer-events: none;
+  /* not flat black: a faint cool light from the top right (the same corner as the garage lamp), falling to near-black */
+  background: radial-gradient(ellipse 75% 60% at 88% 0%, rgba(84, 108, 158, .16), transparent 65%),
+    radial-gradient(ellipse 60% 50% at 10% 100%, rgba(225, 6, 0, .05), transparent 70%), linear-gradient(180deg, #080b12 0%, #040509 55%, #020203 100%); }
 /* the warehouse canvas: fixed behind the page, above the black backdrop */
 .pit-stage { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
 .stars, .grain { display: none; }

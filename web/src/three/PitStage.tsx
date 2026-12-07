@@ -32,7 +32,6 @@ function Rig({ hero, slot, car, dim, strip, points, nodes, overlay, room, keyLig
   keyLight: RefObject<THREE.SpotLight | null>; hero: El; slot: El; car: RefObject<THREE.Group | null>; room: RefObject<THREE.Group | null>; dim: MutableRefObject<number>; strip: RefObject<THREE.Group | null>;
   points: number[][]; nodes: Nodes; overlay: MutableRefObject<Overlay>;
 }) {
-  const night = useMemo(() => new THREE.Color("#060a15"), []), black = useMemo(() => new THREE.Color("#000000"), []);
   const t = useMemo(() => ({ v: new THREE.Vector3(), dir: new THREE.Vector3(), g: new THREE.Vector3(), h: new THREE.Vector3(), p: new THREE.Vector3() }), []);
   useFrame(({ camera, pointer, clock, size, scene }, dt) => {
     const cam = camera as THREE.PerspectiveCamera, g = car.current;
@@ -47,7 +46,7 @@ function Rig({ hero, slot, car, dim, strip, points, nodes, overlay, room, keyLig
     const hr = hero.current?.getBoundingClientRect(), sr = slot.current?.getBoundingClientRect();
     const raw = hr && sr ? Math.min(1, Math.max(0, -hr.top / (hr.height * 0.8))) : 0;
     const e = still ? (raw > 0.5 ? 1 : 0) : smooth(raw);
-    const d = Math.max(0, 1 - raw * 1.5);
+    const d = Math.pow(1 - raw, 1.4); // the room fades the whole way, reaching 0 just as the car lands
     dim.current = d;
 
     // camera: hero framing with a slow drift and pointer parallax that die away as the car leaves
@@ -60,8 +59,7 @@ function Rig({ hero, slot, car, dim, strip, points, nodes, overlay, room, keyLig
     cam.lookAt(cam.position.x * 0.15, phone ? 0.5 - dist * 0.165 : 0.78, 0);
     cam.updateMatrixWorld();
     const fog = scene.fog as THREE.Fog | null;
-    if (fog) { fog.near = dist + 3.5; fog.far = dist + 8 + 40 * d; fog.color.lerpColors(black, night, d); }
-    if (scene.background instanceof THREE.Color) scene.background.lerpColors(black, night, d);
+    if (fog) { fog.near = dist + 3.5; fog.far = dist + 8 + 40 * d; }
 
     // garage pose: cast a ray through the slot's centre onto the z = 0 plane and size the car to the slot
     let scale = 1;
@@ -81,7 +79,7 @@ function Rig({ hero, slot, car, dim, strip, points, nodes, overlay, room, keyLig
     g.rotation.set(0.12 * e, TURN * e, 0);
     if (strip.current) strip.current.visible = d > 0.02;
     // the room sinks with the car so the floor never cuts through it mid-flight (it is fading out by then)
-    if (room.current) { room.current.position.y = Math.min(0, g.position.y); room.current.visible = d > 0.01; }
+    if (room.current) { room.current.position.y = Math.min(0, g.position.y); room.current.visible = d > 0.003; }
     // the key light stays aimed at the car wherever it flies
     if (keyLight.current && keyLight.current.target !== g) keyLight.current.target = g;
 
@@ -159,12 +157,12 @@ export default function PitStage({ hero, slot, compound, spin, points, nodes }: 
           onCreated={({ gl }) => { gl.localClippingEnabled = true; onLost(gl); }}>
           {/* one light: the key spot from the top-right corner lamp. The soft environment only gives the paint reflections. */}
           <ambientLight intensity={0.05} color="#9fb4dd" />
-          <spotLight ref={keyRef} position={KEY_LAMP} angle={0.42} penumbra={0.65} intensity={320} decay={1.4} distance={60} color="#eef3ff" />
+          <spotLight ref={keyRef} position={KEY_LAMP} angle={0.5} penumbra={1} intensity={320} decay={1.4} distance={60} color="#eef3ff" />
           <Environment resolution={128} frames={1}>
             <Lightformer form="rect" intensity={1.8} color="#cfdcff" position={[6, 6, 4]} rotation={[-0.6, 0.7, 0]} scale={[6, 1.4, 1]} />
             <Lightformer form="rect" intensity={0.35} color="#6f86b3" position={[0, 5, -6]} rotation-x={Math.PI / 2.4} scale={[12, 1, 1]} />
           </Environment>
-          <color attach="background" args={["#060a15"]} />
+          {/* no scene background: the canvas is transparent, so the page's own gradient shows once the room fades */}
           <fog attach="fog" args={["#060a15", 14, 60]} />
           <group ref={room}><Warehouse dim={dim} /></group>
           <group ref={car}>

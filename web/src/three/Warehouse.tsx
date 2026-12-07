@@ -66,7 +66,8 @@ function build() {
   const colored: Lit[] = [];
   // Every lit material is registered with its base colour so useFrame can scale it by dim.
   const std = (hex: string, extra: THREE.MeshStandardMaterialParameters = {}, glow = false) => {
-    const m = new THREE.MeshStandardMaterial({ color: hex, ...extra });
+    // transparent so the whole room can fade out by opacity as the page scrolls (colour alone pops against the key light)
+    const m = new THREE.MeshStandardMaterial({ color: hex, transparent: true, ...extra });
     colored.push({ m, base: new THREE.Color(hex), emBase: glow ? new THREE.Color(hex) : undefined });
     disposables.push(m);
     return m;
@@ -94,8 +95,16 @@ function build() {
 
   // Windows and volumetric cones are not colour-scaled: their opacity is set directly in useFrame.
   const winMat = new THREE.MeshBasicMaterial({ color: "#7d93b8", transparent: true, opacity: 0.16, depthWrite: false });
-  const coneMat = new THREE.MeshBasicMaterial({
-    color: "#dfe8ff", transparent: true, opacity: 0.045, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+  // Soft light beam: brightest near the lamp, fading to nothing well before the floor, and soft at its edges.
+  const coneMat = new THREE.ShaderMaterial({
+    uniforms: { uOpacity: { value: 0.13 }, uColor: { value: new THREE.Color("#dfe8ff") } },
+    vertexShader: `varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+      void main() { vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `uniform float uOpacity; uniform vec3 uColor; varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+      void main() { float along = smoothstep(0.05, 0.9, vUv.y); float edge = pow(abs(dot(vN, vV)), 2.5);
+        gl_FragColor = vec4(uColor, uOpacity * along * along * edge); }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
   });
   disposables.push(winMat, coneMat);
 
@@ -148,11 +157,11 @@ export default function Warehouse({ dim }: { dim: { current: number } }) {
     if (d === last.current) return;
     last.current = d;
     for (const e of R.colored) {
-      e.m.color.copy(e.base).multiplyScalar(d);
+      e.m.opacity = d;
       if (e.emBase) e.m.emissive.copy(e.emBase).multiplyScalar(d);
     }
     R.winMat.opacity = 0.16 * d;
-    R.coneMat.opacity = 0.03 * d;
+    R.coneMat.uniforms.uOpacity.value = 0.13 * d;
     if (hemi.current) hemi.current.intensity = 0.2 * d;
   });
 
@@ -202,7 +211,7 @@ export default function Warehouse({ dim }: { dim: { current: number } }) {
         <mesh material={R.bulb} position={[0, -0.1, 0]}><sphereGeometry args={[0.15, 12, 8]} /></mesh>
       </group>
       <mesh material={R.coneMat} position={R.beam.pos} quaternion={R.beam.quat}>
-        <coneGeometry args={[3.2, R.beam.len, 32, 1, true]} />
+        <coneGeometry args={[4.6, R.beam.len, 48, 1, true]} />
       </mesh>
 
       <hemisphereLight ref={hemi} args={["#3f5683", "#05060a", 0.2]} />
