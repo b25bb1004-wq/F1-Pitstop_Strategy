@@ -27,6 +27,7 @@ The browser runs the same optimiser as the Python package (`tests/test_web_core.
 ## Quick start
 
 ```bash
+pip install -r requirements.txt   # exact versions behind the published numbers
 pip install -e ".[test]"          # installs the `pitwall` command
 pitwall decide  --circuit Sakhir --lap 14 --compound soft --age 13
 pitwall decide  --circuit Sakhir --lap 14 --compound soft --age 13 --status sc

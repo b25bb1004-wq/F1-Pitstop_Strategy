@@ -1,8 +1,9 @@
-fastf1>=3.8
-pandas>=2.0
-numpy>=1.26
-scipy>=1.11
-scikit-learn>=1.5
-pyarrow>=14
-matplotlib>=3.8
-jupyter
+# Exact versions that produced the published numbers (reports/metrics.json).
+# Other versions run fine but move the last digits, and the pit-call threshold.
+fastf1==3.8.3
+matplotlib==3.11.2
+numpy==2.4.4
+pandas==2.3.3
+pyarrow==24.0.0
+scikit-learn==1.9.0
+scipy==1.17.1
