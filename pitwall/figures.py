@@ -4,7 +4,6 @@ import json
 import pickle
 
 import matplotlib
-
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
@@ -37,11 +36,11 @@ def deg_curves(bundle):
 
 
 def pit_losses(bundle):
-    t = {k: v for k, v in bundle["tables"]["pit_loss"].items() if not k.startswith("_")}
-    s = pd.Series({k: v["green"] for k, v in t.items()}).sort_values()
+    pl = bundle["tables"]["pit_loss"]
+    s = pd.Series({k: v["green"] for k, v in pl.items() if not k.startswith("_")}).sort_values()
     fig, ax = plt.subplots(figsize=(8, 7))
     ax.barh(s.index, s.values, color="#1f77b4")
-    g = bundle["tables"]["pit_loss"]["_global"]
+    g = pl["_global"]
     ax.set_xlabel("green-flag pit loss (s)")
     ax.set_title(f"Measured pit loss per circuit\nSC stop = {g['sc_ratio']:.0%} of green, "
                  f"VSC stop = {g['vsc_ratio']:.0%} (gap-matched)")
@@ -68,12 +67,9 @@ def horizon(metrics):
     fig.savefig(FIG_DIR / "laptime_mae_by_horizon.png", dpi=130)
 
 
-def timeline(scored, race=None, driver=None):
-    d = scored
-    if race is None:   # pick the 2025 race/driver with the most stops for illustration
-        k = d.groupby(["race_id", "Driver"])["y"].sum().sort_values()
-        race, driver = k.index[-1]
-    d = d[(d["race_id"] == race) & (d["Driver"] == driver)].sort_values("lap")
+def timeline(scored):
+    race, driver = scored.groupby(["race_id", "Driver"])["y"].sum().sort_values().index[-1]
+    d = scored[(scored["race_id"] == race) & (scored["Driver"] == driver)].sort_values("lap")
     fig, ax = plt.subplots(figsize=(10, 4))
     ax.plot(d["lap"], d["dp_gain"], color="k", lw=1.5, label="optimiser: time gained by pitting now (s)")
     ax.axhline(0, color="grey", lw=0.8)
@@ -97,8 +93,7 @@ def main():
         bundle = pickle.load(fh)
     deg_curves(bundle)
     pit_losses(bundle)
-    with open(REPORT_DIR / "metrics.json") as fh:
-        horizon(json.load(fh))
+    horizon(json.loads((REPORT_DIR / "metrics.json").read_text()))
     scored = REPORT_DIR / "decisions_test_scored.parquet"
     if scored.exists():
         timeline(pd.read_parquet(scored))

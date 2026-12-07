@@ -12,9 +12,6 @@ needs the local lap table built by `python -m pitwall.build`.
 import argparse
 import pickle
 
-import numpy as np
-import pandas as pd
-
 from pitwall.config import DRY, MODEL_DIR, START_FUEL_KG
 from pitwall.strategy import RaceState, decide
 
@@ -69,7 +66,7 @@ def cmd_predict(args):
     fuel = START_FUEL_KG * (N - args.lap + 0.5) / N
     parts = {
         "base pace (empty tank, fresh MEDIUM)": base,
-        "fuel": L * (m.get("fuel", "fuel")) * fuel,
+        "fuel": L * m.get("fuel", "fuel") * fuel,
         "compound offset": L * m.offset(c, circuit=circ),
         "tyre degradation": L * float(m.deg_curve(c, [args.age], circuit=circ, track_temp=temp)[0]),
         "traffic": L * (m.get("traffic", "gap1") if args.gap < 1 else
@@ -77,16 +74,16 @@ def cmd_predict(args):
     }
     print(f"\n{circ} lap {args.lap}/{N}  {c} age {args.age}  fuel {fuel:.0f} kg  {temp:.0f}C  gap {args.gap}s")
     for k, v in parts.items():
-        print(f"  {k:<38} {v:+8.3f}" if k != "base pace (empty tank, fresh MEDIUM)" else f"  {k:<38} {v:8.3f}")
+        fmt = f"{v:8.3f}" if k.startswith("base") else f"{v:+8.3f}"
+        print(f"  {k:<38} {fmt}")
     print(f"  {'predicted lap time':<38} {sum(parts.values()):8.3f} s  (+-{m.sigma:.2f} s lap noise)")
 
 
 def cmd_replay(args):
-    from pitwall.evaluate import decision_rows
+    from pitwall.decisions import decision_rows
     from pitwall.train import load_features
     b = load_bundle()
-    df = load_features()
-    rows = decision_rows(df, b, [args.race])
+    rows = decision_rows(load_features(), b, [args.race])
     d = rows[rows["Driver"] == args.driver.upper()].sort_values("lap")
     if d.empty:
         raise SystemExit("no rows for that race/driver (wet race, or driver not found)")

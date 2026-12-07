@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Full Pitwall v2 pipeline, end to end. Needs the FastF1 cache in ./cache
 # (offline; no API calls). Roughly 20 minutes on a laptop.
+# Fill the cache once first: python -m pitwall.pull [years]
 set -euo pipefail
 cd "$(dirname "$0")"
 

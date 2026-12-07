@@ -1,5 +1,7 @@
-"""Shared paths and constants for the Pitwall pipeline."""
+"""Shared paths, constants and small helpers for the Pitwall pipeline."""
 from pathlib import Path
+
+import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 CACHE_DIR = ROOT / "cache"
@@ -30,3 +32,16 @@ START_FUEL_KG = 100.0   # race start fuel load (2022+ limit is 110 kg; ~100 typi
 
 def normalise_circuit(name):
     return CIRCUIT_ALIASES.get(name, name)
+
+
+def finite(obj):
+    """Strict JSON: convert numpy scalars and replace NaN/inf with None."""
+    if isinstance(obj, dict):
+        return {k: finite(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [finite(v) for v in obj]
+    if isinstance(obj, (float, np.floating)):
+        return float(obj) if np.isfinite(obj) else None
+    if isinstance(obj, np.integer):
+        return int(obj)
+    return obj
