@@ -349,6 +349,8 @@ footer { max-width: 1500px; margin: 0 auto; padding: 30px 22px 50px; color: var(
 .intro .brand h1 span { color: var(--red); }
 .intro .brand p { margin: 14px 0 0; font: 600 14px var(--display); letter-spacing: .32em; text-transform: uppercase; color: var(--text-3); }
 .intro .brand p b { color: var(--text); font-weight: 700; }
+.intro .brand p.tagline { margin: 12px 0 0; font: 500 15px var(--ui); letter-spacing: .02em; text-transform: none; color: var(--text-2); }
+.intro .brand p.tagline + p { margin-top: 10px; }
 .intro .skip { position: absolute; right: 22px; bottom: 22px; height: 44px; padding: 0 18px; border: 1px solid var(--line-2); background: rgba(255, 255, 255, .04); color: var(--text-2); font: 700 13px var(--display); letter-spacing: .14em; text-transform: uppercase; }
 .intro .skip:hover { color: var(--text); }
 .intro .flash { position: absolute; inset: 0; background: radial-gradient(circle at 50% 60%, rgba(255, 255, 255, .85), rgba(225, 6, 0, .3) 40%, transparent 70%); opacity: 0; pointer-events: none; }

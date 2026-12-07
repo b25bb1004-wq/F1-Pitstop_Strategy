@@ -85,6 +85,9 @@ export default function Intro({ progress, ready, error, onDone, onRetry }: Props
   const skip = useRef(false);
   const timer = useRef<number | undefined>(undefined);
   const launched = useRef(false);
+  const done = useRef(false);                       // set once by finish(); nothing after this may finish again
+  const motion = useRef<gsap.core.Tween | gsap.core.Timeline | null>(null);
+  const [skipping, setSkipping] = useState(false);
   const api = useRef({
     camera: null as any, reveal: { current: 0 }, target: { current: 0 }, spin: { current: 0 }, speed: { current: 0 },
     shake: { current: 0 }, dolly: { current: 0 }, follow: { current: 0 }, fov: { current: 32 }, exposure: { current: 0.35 },
@@ -95,13 +98,19 @@ export default function Intro({ progress, ready, error, onDone, onRetry }: Props
   const [revealed, setRevealed] = useState(false);
   const [warm, setWarm] = useState(!hasWebGL);
   useEffect(() => {
-    if (!carLoaded || !warm) return;
+    if (!carLoaded || !warm || done.current) return;
     if (reduced) { api.reveal.current = 1; setRevealed(true); return; }
     const tw = gsap.to(api.reveal, { current: 1, duration: seen ? 1.0 : 2.3, ease: "power2.inOut", delay: 0.1, onComplete: () => setRevealed(true) });
+    motion.current = tw;
     return () => { tw.kill(); };
   }, [carLoaded, warm]);
 
+  // leave the intro exactly once: kill any running tween and the pending launch timer first
   const finish = () => {
+    if (done.current) return;
+    done.current = true;
+    clearTimeout(timer.current);
+    motion.current?.kill();
     try { sessionStorage.setItem("pitwall-intro", "1"); } catch {}
     setPhase("gone");
     onDone();
@@ -114,6 +123,7 @@ export default function Intro({ progress, ready, error, onDone, onRetry }: Props
     setPhase("out");
     if (reduced) { gsap.to(root.current, { opacity: 0, duration: 0.4, onComplete: finish }); return; }
     const tl = gsap.timeline({ onComplete: finish });
+    motion.current = tl;
     tl.to(api.spin, { current: 90, duration: 1.2, ease: "power2.in" }, 0)
       .to(api.speed, { current: 75, duration: 1.15, ease: "power2.in" }, 0)
       .to(api.shake, { current: 0.035, duration: 0.6, ease: "power1.in" }, 0.15)
@@ -125,9 +135,15 @@ export default function Intro({ progress, ready, error, onDone, onRetry }: Props
       .to(root.current, { opacity: 0, duration: 0.45, ease: "power2.inOut" }, 1.2);
   };
 
+  // reduced motion, or Skip pressed before data arrived: leave as soon as data is ready (no reveal, hold or launch).
+  // Declared before the sequence effect so that effect sees `done` and does nothing in the same commit.
+  useEffect(() => {
+    if (ready && (reduced || skip.current)) finish();
+  }, [ready]);
+
   // sequence: all lights lit + data ready + minimum show time -> random hold -> lights out
   useEffect(() => {
-    if (phase !== "loading" || !ready || !lit.every(Boolean) || !revealed) return;
+    if (done.current || phase !== "loading" || !ready || !lit.every(Boolean) || !revealed) return;
     const minShow = skip.current ? 0 : seen ? 800 : 2800;
     const wait = Math.max(0, minShow - (performance.now() - t0.current));
     const hold = skip.current ? 0 : 600 + Math.random() * 700;      // real F1: a random delay before lights out
@@ -142,8 +158,10 @@ export default function Intro({ progress, ready, error, onDone, onRetry }: Props
     return () => removeEventListener("keydown", key);
   });
   const doSkip = () => {
+    if (done.current) return;
     skip.current = true;
-    if (phase === "hold" && ready) launch();
+    if (ready) finish();        // data is in: leave now, no launch animation
+    else setSkipping(true);     // finish() runs once `ready` turns true (effect above)
   };
 
   if (phase === "gone") return null;
@@ -177,8 +195,9 @@ export default function Intro({ progress, ready, error, onDone, onRetry }: Props
       </div>
       <div className="brand">
         <h1>Pit<span>wall</span></h1>
+        <p className="tagline">F1 pit-stop strategy engine</p>
         <p aria-live="polite">
-          {error ? "Telemetry link lost" : phase === "out" ? <b>Lights out and away we go</b>
+          {error ? "Telemetry link lost" : skipping ? "Loading race data…" : phase === "out" ? <b>Lights out and away we go</b>
             : phase === "hold" ? "Hold…" : stageIdx < 0 ? <>Grid formed <b>100%</b></> : <>{STAGES[stageIdx]} <b>{Math.round(overall * 100)}%</b></>}
         </p>
       </div>
