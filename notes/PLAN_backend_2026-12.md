@@ -1,6 +1,6 @@
 # Pitwall backend: simplify, then update the data (plan, 2026-12-07)
 
-Status (2026-12-07 night): Phase 0 done, Phase 1 round 1 merged (PR #1), version pins merged (PR #2), round 2 (build.py + export_tracks.py) running. Phase 1b next. Phases have needs and gates, no dates.
+Status (2026-12-08): Phases 0, 1 (PRs #1, #3), version pins (#2) and 1b (#4, live) are done. Phase 2 waits for the operator: an F1 account login for 2026, and whether to adopt today's fuller rebuild of 2024.
 
 ## What "Karpathy rules" means here
 Simplest code that does the job, nothing speculative, every changed line traceable to the goal, and every step checked by a test or an identical output. Flat, readable modules (nanoGPT style) over layers and helpers. The model, its validation design and its numbers do not change in the simplify phase.
