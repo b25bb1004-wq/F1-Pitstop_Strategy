@@ -18,6 +18,7 @@
 * { box-sizing: border-box; }
 html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
 html, body { margin: 0; background: var(--bg); color: var(--text); }
+body { background: transparent; } /* the fixed 3D stage sits at z-index -1; an opaque body would paint over it */
 body { font: 400 15px/1.55 var(--ui); overflow-x: hidden; }
 button, select, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -31,18 +32,23 @@ p { text-wrap: pretty; }
 
 /* ---------- surfaces: carbon + engineering grid ---------- */
 .backdrop { position: fixed; inset: 0; z-index: -2; pointer-events: none; background: #000; }
+/* the warehouse canvas: fixed behind the page, above the black backdrop */
+.pit-stage { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
 .stars, .grain { display: none; }
 
-/* ---------- navigation (F1.com style) ---------- */
-.nav { position: fixed; z-index: 30; top: 0; left: 0; right: 0; height: 60px; display: flex; align-items: center; gap: 22px; padding: 0 22px;
-  background: rgba(11, 11, 16, .92); border-bottom: 1px solid var(--line); backdrop-filter: blur(8px); }
-.nav::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: linear-gradient(90deg, var(--red), transparent 40%); }
+/* ---------- navigation: floating frosted-glass bar ---------- */
+.nav { position: fixed; z-index: 30; top: 12px; left: 16px; right: 16px; height: 56px; display: flex; align-items: center; gap: 22px; padding: 0 22px;
+  border-radius: 16px; border: 1px solid rgba(255, 255, 255, .14);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, .03));
+  -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 20px 50px rgba(0, 0, 0, .45); }
+.nav::after { content: ""; position: absolute; left: 16px; right: 16px; bottom: 0; height: 1px; background: linear-gradient(90deg, var(--red), transparent 40%); }
 .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; font: 800 italic 24px/1 var(--display); letter-spacing: .04em; text-transform: uppercase; }
 .logo .slash { display: inline-flex; gap: 3px; }
 .logo .slash i { width: 5px; height: 22px; background: var(--red); transform: skewX(-20deg); }
 .logo .slash i:last-child { background: var(--text); }
-.pill { position: relative; display: flex; gap: 0; height: 60px; align-self: stretch; }
-.pill button { position: relative; display: flex; align-items: center; gap: 8px; height: 60px; padding: 0 16px; border: 0; background: none; color: var(--text-2);
+.pill { position: relative; display: flex; gap: 0; height: 56px; align-self: stretch; }
+.pill button { position: relative; display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 16px; border: 0; background: none; color: var(--text-2);
   font: 600 15px/1 var(--display); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; transition-property: color; transition-duration: var(--fast); }
 .pill button:hover { color: var(--text); }
 .pill button[aria-current="page"] { color: var(--text); }
@@ -50,13 +56,13 @@ p { text-wrap: pretty; }
 .pill button .icon { width: 16px; height: 16px; }
 .pill button .short { display: none; }
 .navright { margin-left: auto; display: flex; gap: 8px; align-items: center; }
-.navlink, .navbtn { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border-radius: var(--r-sm); border: 1px solid var(--line-2); background: var(--panel);
+.navlink, .navbtn { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .05);
   color: var(--text-2); text-decoration: none; font: 600 13px var(--display); letter-spacing: .1em; text-transform: uppercase; transition-property: color, border-color, background-color; transition-duration: var(--fast); }
-.navlink:hover, .navbtn:hover { color: var(--text); border-color: var(--text-3); }
+.navlink:hover, .navbtn:hover { color: var(--text); border-color: rgba(255, 255, 255, .3); }
 .navbtn.on { color: #fff; background: var(--red); border-color: var(--red); }
 
 /* ---------- page ---------- */
-main { padding: 86px 22px 40px; max-width: 1500px; margin: 0 auto; }
+main { padding: 92px 22px 40px; max-width: 1500px; margin: 0 auto; }
 .view-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin: 6px 0 22px; flex-wrap: wrap; }
 .kicker { display: inline-flex; align-items: center; gap: 10px; font: 700 13px/1 var(--display); letter-spacing: .2em; text-transform: uppercase; color: var(--red-text); }
 .kicker::before { content: ""; width: 22px; height: 3px; background: var(--red); transform: skewX(-30deg); }
@@ -127,7 +133,12 @@ button.chip:active, .btn:active, .seg button:active { transform: scale(.97); }
 /* ---------- pit wall ---------- */
 .wall { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 16px; align-items: start; }
 .wall-main { display: grid; gap: 16px; min-width: 0; }
+/* pit wall panels: frosted glass on black. The garage stays clear so the 3D car behind the page shows through. */
+.wall .deck { background: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .02));
+  border: 1px solid rgba(255, 255, 255, .12); border-radius: 18px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .10);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 .garage { position: relative; height: 440px; overflow: hidden; }
+.wall .garage { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
 .garage canvas { display: block; }
 .garage .hud { position: absolute; left: 22px; bottom: 18px; right: 22px; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; pointer-events: none; }
 .callout { pointer-events: none; transform: translate(-50%, -100%); white-space: nowrap; }
@@ -385,7 +396,7 @@ kbd { font: 600 11px var(--mono); color: #000; background: #e6e6e6; padding: 1px
   .pill button .short { display: inline; }
 }
 @media (max-width: 760px) {
-  .nav { top: auto; bottom: 0; height: 64px; padding: 0 6px; border-top: 1px solid var(--line); border-bottom: 0; justify-content: center; }
+  .nav { top: auto; bottom: 10px; left: 10px; right: 10px; height: 64px; padding: 0 6px; border-radius: 18px; justify-content: center; }
   .nav .logo, .nav .navright .navlink { display: none; }
   .pill { height: 64px; }
   .pill { width: 100%; }

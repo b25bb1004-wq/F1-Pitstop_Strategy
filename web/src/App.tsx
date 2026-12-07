@@ -7,7 +7,6 @@ import { Boundary } from "./ui/safety";
 import Guide from "./guide/Guide";
 import { emit } from "./guide/bus";
 
-const Landing = lazy(() => import("./views/Landing"));
 const PitWall = lazy(() => import("./views/PitWall"));
 const TyreLab = lazy(() => import("./views/TyreLab"));
 const WhatIfView = lazy(() => import("./views/WhatIf"));
@@ -19,10 +18,7 @@ const VIEWS = [
   { id: "lab", label: "Tyre Lab", short: "Tyres", icon: "lab" },
   { id: "proof", label: "Proof", short: "Proof", icon: "proof" },
 ];
-const fromHash = () => {
-  const h = location.hash.slice(1);
-  return h === "home" || VIEWS.some((v) => v.id === h) ? h : "home";
-};
+const fromHash = () => (VIEWS.some((v) => v.id === location.hash.slice(1)) ? location.hash.slice(1) : "wall");
 
 function Nav({ view, go, explain, setExplain }: { view: string; go: (v: string) => void; explain: boolean; setExplain: (b: boolean) => void }) {
   const pill = useRef<HTMLDivElement>(null);
@@ -37,7 +33,7 @@ function Nav({ view, go, explain, setExplain }: { view: string; go: (v: string) 
   useEffect(() => { const r = () => place(false); addEventListener("resize", r); document.fonts?.ready.then(r); return () => removeEventListener("resize", r); }, [view]);
   return (
     <header className="nav">
-      <a className="logo" href="#home" onClick={(e) => { e.preventDefault(); go("home"); }} aria-label="Pitwall home">
+      <a className="logo" href="#wall" onClick={(e) => { e.preventDefault(); go("wall"); }} aria-label="Pitwall home">
         <span className="slash" aria-hidden="true"><i /><i /></span>Pitwall
       </a>
       <nav className="pill" ref={pill} aria-label="Views">
@@ -91,15 +87,15 @@ export default function App() {
     gsap.fromTo(stage.current, { opacity: 0, y: 18, filter: "blur(8px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.6, ease: "expo.out", clearProps: "filter,transform" });
   }, [view, introDone]);
 
-  const View = { home: Landing, wall: PitWall, whatif: WhatIfView, lab: TyreLab, proof: Proof }[view] as any;
+  const View = { wall: PitWall, whatif: WhatIfView, lab: TyreLab, proof: Proof }[view] as any;
   return (
     <>
       <div className="backdrop" aria-hidden="true" />
 
       {introDone && data && (
         <>
-          {view !== "home" && <Nav view={view} go={go} explain={explain} setExplain={setExplain} />}
-          <main ref={stage} className={view === "home" ? "landing-main" : undefined}>
+          <Nav view={view} go={go} explain={explain} setExplain={setExplain} />
+          <main ref={stage}>
             <Suspense fallback={<div style={{ height: "70vh" }} />}>
               <Boundary label={VIEWS.find((v) => v.id === view)?.label} resetKey={view}><View data={data} go={go} /></Boundary>
             </Suspense>
