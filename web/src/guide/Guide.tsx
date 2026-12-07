@@ -22,8 +22,7 @@ export default function Guide({ go, view, explain, setExplain }: { go: (v: strin
 
   // order the tour around the chosen goal
   const steps = (() => {
-    const order = st.goal === "races" ? ["tower", "cams", "onboard", "call", "garage", "whatif", "proof"]
-      : st.goal === "whatif" ? ["whatif", "call", "garage", "tower", "cams", "onboard", "proof"] : STEPS.map((s) => s.id);
+    const order = st.goal === "whatif" ? ["whatif", "call", "garage", "proof"] : STEPS.map((s) => s.id);
     return order.map((id) => STEPS.find((s) => s.id === id)!);
   })();
   const idx = Math.min(st.step ?? 0, steps.length - 1);
@@ -108,7 +107,7 @@ export default function Guide({ go, view, explain, setExplain }: { go: (v: strin
           <div className="profile-pick">{PROFILES.map((p) => (
             <button key={p.id} aria-pressed={st.profile === p.id} onClick={() => update({ profile: p.id })}><b>{p.title}</b><span>{p.blurb}</span></button>
           ))}</div>
-          <div className="profile-pick" style={{ gridTemplateColumns: "1fr 1fr 1fr" }}>{GOALS.map((g) => (
+          <div className="profile-pick" style={{ gridTemplateColumns: "1fr 1fr" }}>{GOALS.map((g) => (
             <button key={g.id} aria-pressed={st.goal === g.id} onClick={() => update({ goal: g.id, step: 0 })} style={{ textAlign: "center" }}><b style={{ fontSize: 14 }}>{g.title}</b></button>
           ))}</div>
           <footer>

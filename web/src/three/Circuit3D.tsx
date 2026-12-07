@@ -13,7 +13,6 @@ import { Car } from "./Car";
 export type CarState = { code: string; team: string; frac: number; lapDur: number; visible: boolean; pitting: boolean; selected: boolean; ghost?: boolean };
 /* Shared Overview view state: the orbit camera and the view sphere both read and write it. */
 export type ViewCtl = { az: number; pol: number; dist: number; dirty: boolean; spin: boolean; reset: number };
-export const newView = (): ViewCtl => ({ az: 0.6, pol: 0.9, dist: 0, dirty: false, spin: false, reset: 0 });
 export type Corner = { n: number; apex: number; entry: number; exit: number; dir: 1 | -1; angle: number; vmin: number; gear: number; cam: THREE.Vector3 };
 export type Feed = { current: { cars: CarState[]; compound: string; speed?: number; sc?: boolean; brake?: number; corner?: Corner | null } };
 
@@ -36,7 +35,7 @@ function useSmoothedHeading() {
   };
 }
 
-/* smoothed circuit + helpers shared by the race theatre, onboard and what-if scenes */
+/* smoothed circuit + helpers for the what-if scene */
 export function useCircuit(track: Track) {
   return useMemo(() => {
     const s = track.scale_m || 1000, a = track.aspect || 0.6;
@@ -416,66 +415,6 @@ export function Atmosphere({ c, far = false }: { c: Circuit; far?: boolean }) {
       <directionalLight position={[300, 500, 200]} intensity={1.5} />
       <Grid position={[0, c.minY - 0.6, 0]} args={[20000, 20000]} cellSize={25} cellThickness={0.6} cellColor="#0e0e11" sectionSize={250}
         sectionThickness={1.1} sectionColor="#1d1d23" fadeDistance={far ? 6000 : 800} fadeStrength={1.4} infiniteGrid />
-    </>
-  );
-}
-
-/* Driver codes over the cars, in team colours (Overview / Heli): one DOM layer, positions projected each frame. */
-export function CarLabels({ feed, c, host, on }: { feed: Feed; c: Circuit; host: React.RefObject<HTMLDivElement | null>; on: boolean }) {
-  const { camera, size } = useThree();
-  const v = useMemo(() => new THREE.Vector3(), []);
-  const nodes = useRef<HTMLDivElement[]>([]);
-  useEffect(() => {
-    const h = host.current;
-    if (!h) return;
-    nodes.current = Array.from({ length: 24 }, () => { const d = document.createElement("div"); d.className = "clabel"; h.appendChild(d); return d; });
-    return () => { nodes.current.forEach((d) => d.remove()); nodes.current = []; };
-  }, [host]);
-  const placed = useMemo(() => [] as number[][], []);
-  useFrame(() => {
-    const cars = feed.current.cars;
-    // declutter: the followed car first, then the cars furthest round the lap; a label that would overlap is hidden
-    const order = cars.map((_, i) => i).sort((a, b) => Number(cars[b].selected) - Number(cars[a].selected) || cars[b].frac - cars[a].frac);
-    placed.length = 0;
-    nodes.current.forEach((el) => (el.style.display = "none"));
-    for (const i of order) {
-      const s = cars[i], el = nodes.current[i];
-      if (!el || !on || !s || !s.visible) continue;
-      const p = c.curve.getPointAt(c.timeToDist(s.frac));
-      v.set(p.x, p.y + 6, p.z).project(camera);
-      if (v.z > 1 || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1) continue;
-      const x = ((v.x + 1) / 2) * size.width, y = ((1 - v.y) / 2) * size.height;
-      if (placed.some(([px, py]) => Math.abs(px - x) < 40 && Math.abs(py - y) < 18)) continue;
-      placed.push([x, y]);
-      el.style.display = "block";
-      el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-      if (el.textContent !== s.code) el.textContent = s.code;
-      el.style.setProperty("--team", TEAM_COLOR[s.team] || "#ccc");
-      el.classList.toggle("sel", s.selected);
-    }
-  });
-  return null;
-}
-
-export function CircuitScene({ track, feed, mode, livery, view, labels }: { track: Track; feed: Feed; mode: string; livery: string; view?: ViewCtl;
-  labels?: { host: React.RefObject<HTMLDivElement | null>; on: boolean } }) {
-  const c = useCircuit(track);
-  const { camera } = useThree();
-  useMemo(() => {
-    if (mode !== "overview") return;
-    const ctr = c.box.getCenter(new THREE.Vector3()), size = c.box.getSize(new THREE.Vector3());
-    camera.position.set(ctr.x + size.x * 0.1, ctr.y + Math.max(size.x, size.z) * 0.75, ctr.z + Math.max(size.x, size.z) * 0.55);
-    camera.lookAt(ctr);
-  }, [mode, c]);
-  const sel = (cars: CarState[]) => cars.find((x) => x.selected);
-  return (
-    <>
-      <Atmosphere c={c} far={mode === "overview"} />
-      <TrackMesh c={c} />
-      <Pods feed={feed} c={c} />
-      <FollowCar feed={feed} c={c} livery={livery} pick={sel} />
-      <Cameras feed={feed} c={c} mode={mode} pick={sel} view={view} />
-      {labels && <CarLabels feed={feed} c={c} host={labels.host} on={labels.on && (mode === "overview" || mode === "heli")} />}
     </>
   );
 }

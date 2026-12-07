@@ -10,7 +10,6 @@ export const PROFILES: { id: Profile; title: string; blurb: string }[] = [
 ];
 export const GOALS = [
   { id: "strategy", title: "Make a pit call" },
-  { id: "races", title: "Replay real races" },
   { id: "whatif", title: "Test a what-if" },
 ];
 
@@ -40,33 +39,6 @@ export const STEPS: Step[] = [
     task: { event: "wall:compound", value: "HARD", text: { rookie: "Put hard tyres on the car.", fan: "Fit the hards.", engineer: "Set compound = HARD." } },
   },
   {
-    id: "tower", view: "theatre", target: ".lb", title: "Every 2025 race, replayed",
-    body: {
-      rookie: "Real cars, real timing. Open the leaderboard for the running order. The red bar next to each driver is how strongly the model expects that team to pit this lap.",
-      fan: "A live leaderboard with the model's P(box) for each car against the stops they actually made. Watch the bars rise before a stop.",
-      engineer: "Each bar is the pit-call classifier's probability (ROC-AUC 0.876 on 2025), computed only from information available before the lap.",
-    },
-    task: { event: "theatre:follow", text: { rookie: "Open the leaderboard and pick a driver to ride with.", fan: "Pick a driver from the leaderboard.", engineer: "Select a driver from the leaderboard." } },
-  },
-  {
-    id: "cams", view: "theatre", target: ".modes", title: "Pick your shot",
-    body: {
-      rookie: "Director films it like television: a trackside camera on every corner, then chase or aerial shots on the straights. Chase, TV and Heli let you pick one camera yourself.",
-      fan: "Director cuts at every braking zone to a long-lens camera on the outside of the corner, with a caption for the apex speed and gear. The front wheels steer and the car brakes where the real driver did.",
-      engineer: "Corners are detected from braking zones in the fastest-lap speed trace (plus curvature for flat-out sweepers). Every rig is a smooth function of a damped, roll-free pose; front-wheel angle is atan(wheelbase x curvature).",
-    },
-    task: { event: "theatre:mode", value: "tv", text: { rookie: "Try the TV camera.", fan: "Switch to TV.", engineer: "Set camera = TV." } },
-  },
-  {
-    id: "onboard", view: "onboard", target: '[data-explain="hud"]', title: "Ride the fastest lap",
-    body: {
-      rookie: "This is the quickest lap of the race at this track. The big number is speed, the box is the gear, green and red bars are throttle and brake.",
-      fan: "Real telemetry: speed, gear, rev lights, throttle, brake and DRS, synced to the car on the track. The brakes glow where the driver brakes.",
-      engineer: "Telemetry resampled by distance fraction onto the same 360 points as the circuit outline, so the HUD, the traces and the 3D car share one index.",
-    },
-    task: { event: "onboard:mode", text: { rookie: "Switch the camera view.", fan: "Change the camera.", engineer: "Change camera mode." } },
-  },
-  {
     id: "whatif", view: "whatif", target: ".ask", title: "Ask what if",
     body: {
       rookie: "Type a question like 'What if Norris pitted 3 laps earlier at Monza?'. Pitwall reruns that race and races the real car against the what-if one.",
@@ -91,10 +63,6 @@ export const EXPLAIN: Record<string, { title: string } & Depth> = {
   strip: { title: "Strategy from here", rookie: "The rest of the race: each coloured block is a set of tyres, and the red lines are the pit stops.", fan: "The optimal plan, following the policy assuming green running.", engineer: "Forward roll-out of the optimal policy with track state fixed to green." },
   window: { title: "Pit window", rookie: "How much time you'd lose by stopping on each lap instead of the best lap. Purple is the best lap.", fan: "Cost of committing to each stop lap. Purple is optimal, green within 0.5 s.", engineer: "Committed-stop values under green running; it ignores SC option value, which is why the plan can stop later." },
   garage: { title: "The car", rookie: "A real F1 car model, painted in Pitwall colours. Tyre rings show the compound.", fan: "Drag to rotate, and tap the numbered hotspots.", engineer: "CC-BY-NC Ferrari F1-75 mesh, 284k triangles after simplification, de-branded, with a livery shader in car space." },
-  tower: { title: "Leaderboard", rookie: "The running order. Bars show how likely each car is to pit this lap.", fan: "P(box) per car, PIT when they actually pit; the card on the left follows your driver.", engineer: "Pit-call classifier probabilities with leak-free features from lap n-1." },
-  hud: { title: "Driver HUD", rookie: "Speed, gear, throttle (green) and brake (red).", fan: "Rev lights, DRS and live telemetry from the real lap.", engineer: "FastF1 car_data merged with position data, resampled by distance." },
-  traces: { title: "Telemetry traces", rookie: "The whole lap as graphs: speed dips are corners, red is braking.", fan: "Speed, throttle/brake and gear on one distance axis. Hover anywhere.", engineer: "Small multiples sharing x; no dual axes." },
-  onboard: { title: "Onboard", rookie: "Ride along the fastest lap.", fan: "T-cam, chase or trackside TV.", engineer: "Speed-profile-mapped motion on a smoothed CatmullRom centreline with true elevation." },
   "whatif-ask": { title: "Ask in plain English", rookie: "Type your question; Pitwall shows what it understood before running.", fan: "Stops, compounds, Safety Cars, temperature, pit speed or the optimiser.", engineer: "Deterministic parser; anything it can't place is reported, never guessed." },
   "whatif-understood": { title: "Understood as", rookie: "Check and fix what Pitwall understood.", fan: "Edit the race, driver and changes before running.", engineer: "The exact scenario passed to the simulator." },
   "whatif-stage": { title: "Live rerun", rookie: "The coloured car is what really happened. The white car is the what-if.", fan: "The real car against its twin, with the live gap.", engineer: "Both clocks come from the simulator; the field uses re-simulated clocks when the race itself changes." },

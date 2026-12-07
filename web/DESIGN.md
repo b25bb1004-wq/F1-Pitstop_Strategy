@@ -15,7 +15,7 @@ to the F1 broadcast-graphics language.
 - **Signature moments:**
   - A start-light intro tied to real load progress: a hologram scans into a solid car, then lights out.
   - A garage car that swaps compound on BOX, with numbered spec hotspots cycling like a broadcast explainer.
-  - A 3D race theatre and onboard on real circuit geometry with true elevation and a telemetry speed profile.
+  - What If reruns on real circuit geometry in 3D, with true elevation and a telemetry speed profile.
   - What If: the real car races its white "what if" twin, with a live gap tag.
   - Director camera: braking zones from the real speed trace become broadcast corners, each with a long-lens trackside
     camera and a caption; front wheels steer to the real curvature (Ackermann).
@@ -42,10 +42,13 @@ to the F1 broadcast-graphics language.
 - Resilience: every view sits in an error boundary, every 3D canvas in `Safe3D` (no-WebGL message, context-loss
   restore), and low-power devices get no post-processing and a lower pixel ratio (`ui/safety.tsx`).
 - 3D canvases pause when off screen. The 3.7 MB car loads once, behind the start lights.
-- Mobile: bottom nav with six equal icon tabs, stacked layouts, no horizontal scroll, 44 px touch targets.
+- Mobile: bottom nav with four equal icon tabs, stacked layouts, no horizontal scroll, 44 px touch targets.
 
 ## Assets and licences
 - Car: "Ferrari F1-75" by Sketcher (Sketchfab), CC-BY-NC-4.0. Livery, sponsor decals, badges and tyre print are
   removed and the car is re-liveried at runtime. Non-commercial use only. See `public/models/CREDITS.txt`.
 - HDRI: Studio Small 08, Poly Haven, CC0.
-- Circuits and onboard telemetry: FastF1 (fastest lap of each circuit's latest cached race), with real elevation.
+- Circuits and telemetry: FastF1 (fastest lap of each circuit's latest cached race), with real elevation.
+
+## Changes
+- 2026-12-07: Race Theatre and Onboard removed to simplify the app (four views: Pit Wall, What If, Tyre Lab, Proof).

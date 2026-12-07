@@ -8,16 +8,12 @@ import Guide from "./guide/Guide";
 import { emit } from "./guide/bus";
 
 const PitWall = lazy(() => import("./views/PitWall"));
-const Theatre = lazy(() => import("./views/Theatre"));
 const TyreLab = lazy(() => import("./views/TyreLab"));
-const Onboard = lazy(() => import("./views/Onboard"));
 const WhatIfView = lazy(() => import("./views/WhatIf"));
 const Proof = lazy(() => import("./views/Proof"));
 
 const VIEWS = [
   { id: "wall", label: "Pit Wall", short: "Wall", icon: "wall" },
-  { id: "theatre", label: "Race Theatre", short: "Races", icon: "theatre" },
-  { id: "onboard", label: "Onboard", short: "Onboard", icon: "onboard" },
   { id: "whatif", label: "What If", short: "What if", icon: "whatif" },
   { id: "lab", label: "Tyre Lab", short: "Tyres", icon: "lab" },
   { id: "proof", label: "Proof", short: "Proof", icon: "proof" },
@@ -91,7 +87,7 @@ export default function App() {
     gsap.fromTo(stage.current, { opacity: 0, y: 18, filter: "blur(8px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.6, ease: "expo.out", clearProps: "filter,transform" });
   }, [view, introDone]);
 
-  const View = { wall: PitWall, theatre: Theatre, onboard: Onboard, whatif: WhatIfView, lab: TyreLab, proof: Proof }[view] as any;
+  const View = { wall: PitWall, whatif: WhatIfView, lab: TyreLab, proof: Proof }[view] as any;
   return (
     <>
       <div className="backdrop" aria-hidden="true" />
