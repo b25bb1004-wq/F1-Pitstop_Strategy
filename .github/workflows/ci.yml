@@ -11,5 +11,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: pip install -e ".[test]"
+      - run: pip install -r requirements.txt -e ".[test]"
       - run: pytest -q
