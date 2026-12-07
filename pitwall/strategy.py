@@ -4,11 +4,13 @@ State at start of lap n: (compound c, tyre age a, two-compound rule met f, track
 Backward induction minimises expected remaining race time under the circuit's green/SC/VSC
 Markov chain, penalising any finish that has not used two dry compounds.
 """
+import ctypes
 from dataclasses import dataclass
+import sys
 
 import numpy as np
 
-from pitwall.config import DRY
+from pitwall.config import DRY, ROOT
 from pitwall.pitstops import GREEN, SC, VSC, transition_matrix
 
 BIG = 1e5
@@ -57,33 +59,50 @@ def pit_losses(tables, circuit):
     return np.array([g, g * DECISION["sc_ratio_eff"], g * p["vsc_ratio"]])
 
 
+_LIB = None
+_F64_P = ctypes.POINTER(ctypes.c_double)
+_I8_P = ctypes.POINTER(ctypes.c_int8)
+
+
+def _core_lib():
+    global _LIB
+    if _LIB is None:
+        name = ("pitwall_core.dll" if sys.platform == "win32" else
+                "libpitwall_core.dylib" if sys.platform == "darwin" else "libpitwall_core.so")
+        path = ROOT / "core" / "target" / "release" / name
+        if not path.exists():
+            raise FileNotFoundError(
+                f"Pitwall Rust core library not found at {path}. "
+                "Build it with: cargo build --release --manifest-path core/Cargo.toml"
+            )
+        lib = ctypes.CDLL(str(path))
+        lib.solve.argtypes = [_F64_P, _F64_P, _F64_P, ctypes.c_size_t, ctypes.c_size_t, ctypes.c_size_t,
+                              _F64_P, _I8_P, _F64_P, _F64_P]
+        lib.solve.restype = None
+        _LIB = lib
+    return _LIB
+
+
 def solve(T, pit_loss, P, n_from, N):
     """Backward induction. Returns (value at n_from, policy dict lap -> action array).
     action[c, a, f, s] = -1 to stay out, else the index of the compound to fit."""
+    T = np.ascontiguousarray(T, dtype=np.float64)
+    pit_loss = np.ascontiguousarray(pit_loss, dtype=np.float64)
+    P = np.ascontiguousarray(P, dtype=np.float64)
     nc, A1 = T.shape
-    A = A1 - 1
-    V = np.full((nc, A1, 2, 3), BIG)
-    V[:, :, 1, :] = 0.0                      # finished with two compounds
-    policy = {}
-    a_next = np.minimum(np.arange(A1) + 1, A)
-    switch = np.array([[0 if c2 == c else 1 for c2 in range(nc)] for c in range(nc)])
-    for n in range(N, n_from - 1, -1):
-        EV = V @ P.T                          # expectation over next lap state
-        lap = T[:, a_next]                    # cost of driving lap n on age a+1
-        stay = lap[:, :, None, None] + EV[:, a_next, :, :]
-        # pit: arrive on a fresh set of c2; rule met if f or c2 != c
-        fresh = EV[:, 0, :, :]                # [c2, f, s]
-        pit_vals = np.empty((nc, nc, 2, 3))
-        for f in (0, 1):
-            f_new = np.maximum(f, switch)     # [c, c2]
-            pit_vals[:, :, f, :] = fresh[np.arange(nc)[None, :], f_new, :]
-        pit_vals += pit_loss[None, None, None, :]
-        best_c2 = pit_vals.argmin(axis=1)     # [c, f, s]
-        best_pit = pit_vals.min(axis=1)
-        pit = lap[:, :, None, None] + best_pit[:, None, :, :]
-        action = np.where(pit < stay, best_c2[:, None, :, :], -1)
-        V = np.minimum(stay, pit)
-        policy[n] = (action, stay, pit)
+    n_from, N = int(n_from), int(N)
+    n_laps = max(0, N - n_from + 1)
+    V = np.empty((nc, A1, 2, 3), dtype=np.float64)
+    actions = np.empty((n_laps, nc, A1, 2, 3), dtype=np.int8)
+    stays = np.empty((n_laps, nc, A1, 2, 3), dtype=np.float64)
+    pits = np.empty((n_laps, nc, A1, 2, 3), dtype=np.float64)
+    _core_lib().solve(
+        T.ctypes.data_as(_F64_P), pit_loss.ctypes.data_as(_F64_P), P.ctypes.data_as(_F64_P),
+        nc, A1, n_laps,
+        V.ctypes.data_as(_F64_P), actions.ctypes.data_as(_I8_P),
+        stays.ctypes.data_as(_F64_P), pits.ctypes.data_as(_F64_P),
+    )
+    policy = {n_from + i: (actions[i], stays[i], pits[i]) for i in range(n_laps)}
     return V, policy
 
 

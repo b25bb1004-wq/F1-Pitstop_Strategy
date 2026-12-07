@@ -27,6 +27,7 @@ def test_js_matches_python(bundle, tmp_path):
     core = (__import__("pathlib").Path(__file__).resolve().parents[1] / "web" / "src" / "core" / "pitwall-core.js").as_uri()
     script = f"""
       const core = await import({json.dumps(core)});
+      await core.initCore();
       const fs = await import('node:fs');
       const model = JSON.parse(fs.readFileSync({json.dumps(str(tmp_path / 'model.json'))}));
       const states = JSON.parse(fs.readFileSync({json.dumps(str(tmp_path / 'states.json'))}));

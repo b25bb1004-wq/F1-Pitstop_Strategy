@@ -106,6 +106,8 @@ cache/ (FastF1, offline)
 
 **Decision.** At the start of lap n, the state is (compound, tyre age, two-compound rule met, track status). The DP minimises expected remaining time over all future stop laps and compounds, with the circuit's per-lap SC/VSC risk built in (about 1.2% and 0.9% per lap on average). So it values staying out for a possible cheap stop. Two parameters were set on 2024 only: in-race wear-rate updates are shrunk hard, and an SC stop is treated as costing 50% of a green stop. Teams behave as if track position given away under the SC is worth far more than the time.
 
+**Rust core.** The backward-induction DP solver lives once in `core/` (a zero-dependency Rust `cdylib` exporting plain `extern "C"` functions over flat buffers) and is shared by both runtimes: `pitwall/strategy.py` loads the native release library through `ctypes`, and `web/src/core/pitwall-core.js` instantiates the `wasm32-unknown-unknown` build from `web/public/core.wasm`. Build both with `rustup target add wasm32-unknown-unknown`, `cargo build --release --manifest-path core/Cargo.toml`, `cargo build --release --target wasm32-unknown-unknown --manifest-path core/Cargo.toml`, and copy `core/target/wasm32-unknown-unknown/release/pitwall_core.wasm` to `web/public/core.wasm`.
+
 ## What the model learned (all seasons)
 
 - **Fuel:** 0.033 s per kg per 90 s lap, so about 0.058 s per lap of fuel burned. This matches published F1 fuel-effect estimates.
@@ -124,9 +126,10 @@ cache/ (FastF1, offline)
 ## Repository layout
 
 ```
+core/                 zero-dependency Rust DP solver (native cdylib for Python + wasm32 for the browser)
 pitwall/              the v2 pipeline (above) + cli.py, figures.py, report.py, export_web.py
-web/                  the app (Vite + React + react-three-fiber + GSAP, PWA): src/core/pitwall-core.js is the optimiser
-                      port; DESIGN.md; tools/optimize-car.mjs; deployed to GitHub Pages by .github/workflows/pages.yml
+web/                  the app (Vite + React + react-three-fiber + GSAP, PWA): src/core/pitwall-core.js wraps the WASM
+                      solver; DESIGN.md; tools/optimize-car.mjs; deployed to GitHub Pages by .github/workflows/pages.yml
 tests/                pytest: strategy behaviour, physics recovery on synthetic races, JS/Python parity
 models/               pitwall.pkl (final fitted bundle), pitwall_summary.json (readable parameters)
 reports/              RESULTS.md, metrics.json, decision_tuning_dev.csv, figures/
