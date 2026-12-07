@@ -6,19 +6,32 @@ import { EXPLAIN, GOALS, PROFILES, Profile, STEPS } from "./content";
 import { on } from "./bus";
 
 const KEY = "pitwall-guide";
-type Saved = { profile?: Profile; goal?: string; step?: number; done?: string[]; dismissed?: boolean };
+type Saved = { profile?: Profile; goal?: string; step?: number; done?: string[]; dismissed?: boolean; opened?: boolean };
 const load = (): Saved => { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { return {}; } };
 const save = (s: Saved) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
+/** true until the user has opened the guide once or dismissed it (drives the header "New" dot) */
+export const guideIsNew = () => { const s = load(); return !s.opened && !s.dismissed; };
 
-export default function Guide({ go, view, explain, setExplain }: { go: (v: string) => void; view: string; explain: boolean; setExplain: (b: boolean) => void }) {
+export default function Guide({ go, view, explain, setExplain, open, setOpen, onSeen }: {
+  go: (v: string) => void; view: string; explain: boolean; setExplain: (b: boolean) => void;
+  open: boolean; setOpen: (b: boolean) => void; onSeen: () => void;
+}) {
   const [st, setSt] = useState<Saved>(load);
-  const [open, setOpen] = useState(() => !load().dismissed && !load().profile);
   const [touring, setTouring] = useState(false);
   const [rect, setRect] = useState<DOMRect | null>(null);
   const [taskDone, setTaskDone] = useState(false);
   const [pop, setPop] = useState<{ key: string; x: number; y: number } | null>(null);
   const update = (p: Partial<Saved>) => setSt((s) => { const n = { ...s, ...p }; save(n); return n; });
   const profile: Profile = st.profile || "fan";
+
+  // opening the panel once clears the header "New" dot for good; Escape closes it
+  useEffect(() => { if (open) update({ opened: true }); }, [open]);
+  useEffect(() => {
+    if (!open) return;
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    addEventListener("keydown", k);
+    return () => removeEventListener("keydown", k);
+  }, [open]);
 
   // order the tour around the chosen goal
   const steps = (() => {
@@ -92,15 +105,8 @@ export default function Guide({ go, view, explain, setExplain }: { go: (v: strin
 
   return (
     <>
-      {!touring && !open && (
-        <button className="guide-fab" onClick={() => setOpen(true)} aria-label="Open your race engineer">
-          <span className="av"><svg className="icon" viewBox="0 0 24 24" style={{ width: 14, height: 14 }}><path d="M3 18v-6a9 9 0 0 1 18 0v6M21 19a2 2 0 0 1-2 2h-1v-6h3zM3 19a2 2 0 0 0 2 2h1v-6H3z" /></svg></span>
-          <span className="fab-lbl">Race engineer</span>
-        </button>
-      )}
-
       {open && !touring && (
-        <div className="coach" role="dialog" aria-label="Your race engineer" style={{ left: 18, bottom: 78 }}>
+        <div className="coach guide-panel" role="dialog" aria-label="Your race engineer">
           <header><span className="label">Race engineer · radio check</span></header>
           <h4>{st.profile ? "Welcome back" : "Hi. I'm your race engineer."}</h4>
           <p>I'll walk you through Pitwall at your level. Pick who you are, and what you want first.</p>
@@ -111,7 +117,7 @@ export default function Guide({ go, view, explain, setExplain }: { go: (v: strin
             <button key={g.id} aria-pressed={st.goal === g.id} onClick={() => update({ goal: g.id, step: 0 })} style={{ textAlign: "center" }}><b style={{ fontSize: 14 }}>{g.title}</b></button>
           ))}</div>
           <footer>
-            <button className="text-btn" onClick={() => { setOpen(false); update({ dismissed: true }); }}>Not now</button>
+            <button className="text-btn" onClick={() => { setOpen(false); update({ dismissed: true }); onSeen(); }}>Not now</button>
             <div style={{ display: "flex", gap: 6 }}>
               <button className="btn ghost" onClick={() => { setOpen(false); setExplain(true); }}>Explain mode</button>
               <button className="btn" onClick={start} disabled={!st.profile}>{(st.step ?? 0) > 0 ? "Resume tour" : "Start tour"}</button>

@@ -4,7 +4,7 @@ import Intro from "./intro/Intro";
 import { Data, loadAll, reducedMotion } from "./data";
 import { Icon } from "./ui/kit";
 import { Boundary } from "./ui/safety";
-import Guide from "./guide/Guide";
+import Guide, { guideIsNew } from "./guide/Guide";
 import { emit } from "./guide/bus";
 
 const PitWall = lazy(() => import("./views/PitWall"));
@@ -20,7 +20,7 @@ const VIEWS = [
 ];
 const fromHash = () => (VIEWS.some((v) => v.id === location.hash.slice(1)) ? location.hash.slice(1) : "wall");
 
-function Nav({ view, go, explain, setExplain }: { view: string; go: (v: string) => void; explain: boolean; setExplain: (b: boolean) => void }) {
+function Nav({ view, go, explain, setExplain, guideOpen, guideNew, onGuide }: { view: string; go: (v: string) => void; explain: boolean; setExplain: (b: boolean) => void; guideOpen: boolean; guideNew: boolean; onGuide: () => void }) {
   const pill = useRef<HTMLDivElement>(null);
   const ink = useRef<HTMLSpanElement>(null);
   const place = (animate: boolean) => {
@@ -45,7 +45,10 @@ function Nav({ view, go, explain, setExplain }: { view: string; go: (v: string) 
         ))}
       </nav>
       <div className="navright">
-        <button className={`navbtn ${explain ? "on" : ""}`} aria-pressed={explain} onClick={() => setExplain(!explain)} title="Click anything outlined to have it explained">Explain</button>
+        <button className="navbtn guide-btn" aria-haspopup="dialog" aria-expanded={guideOpen} onClick={onGuide} title="Your race engineer: guided tour and Explain mode">
+          Guide{guideNew && <i className="new-dot" aria-label="new" />}
+        </button>
+        <button className={`navbtn desk-only ${explain ? "on" : ""}`} aria-pressed={explain} onClick={() => setExplain(!explain)} title="Click anything outlined to have it explained">Explain</button>
         <a className="navlink" href="https://github.com/b25bb1004-wq/F1-Pitstop_Strategy" target="_blank" rel="noreferrer"><Icon name="github" /> Source</a>
       </div>
     </header>
@@ -59,6 +62,8 @@ export default function App() {
   const [introDone, setIntroDone] = useState(false);
   const [view, setView] = useState(fromHash);
   const [explain, setExplain] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [guideNew, setGuideNew] = useState(guideIsNew);
   useEffect(() => { emit("view", view); }, [view]);
   const stage = useRef<HTMLDivElement>(null);
 
@@ -94,7 +99,8 @@ export default function App() {
 
       {introDone && data && (
         <>
-          <Nav view={view} go={go} explain={explain} setExplain={setExplain} />
+          <Nav view={view} go={go} explain={explain} setExplain={setExplain} guideOpen={guideOpen} guideNew={guideNew}
+            onGuide={() => { setGuideNew(false); setGuideOpen((o) => !o); }} />
           <main ref={stage}>
             <Suspense fallback={<div style={{ height: "70vh" }} />}>
               <Boundary label={VIEWS.find((v) => v.id === view)?.label} resetKey={view}><View data={data} go={go} /></Boundary>
@@ -104,7 +110,7 @@ export default function App() {
             <span>Pitwall v2.5.1 · Arnav Yadav · FastF1 timing and telemetry 2021-2025 · fitted 2021-23, tuned 2024, tested once on 2025</span>
             <span>Not affiliated with Formula 1 · car model "Ferrari F1-75" by Sketcher (CC-BY-NC-4.0), de-branded · frontend built with Claude Code</span>
           </footer>
-          <Guide go={go} view={view} explain={explain} setExplain={setExplain} />
+          <Guide go={go} view={view} explain={explain} setExplain={setExplain} open={guideOpen} setOpen={setGuideOpen} onSeen={() => setGuideNew(false)} />
         </>
       )}
       {!introDone && <Intro progress={progress} ready={!!data} error={error} onDone={() => setIntroDone(true)} onRetry={load} />}
