@@ -76,7 +76,7 @@ Full tables: [`reports/RESULTS.md`](reports/RESULTS.md), generated from `reports
 
 | Work | What it reports | Comparable Pitwall number |
 |---|---|---|
-| This repo, v1 (Ridge, `scripts/`) | pre-race MAE 1.708 s | **1.556 s** pre-race, **0.616 s** in-race |
+| This repo, v1 (Ridge, git tag `v1`) | pre-race MAE 1.708 s | **1.556 s** pre-race, **0.616 s** in-race |
 | Public FastF1 lap-time repos ([f1-strategy-predictor](https://github.com/joodta11/f1-strategy-predictor), [f1-laptime-predictor](https://github.com/derkaisermx5/f1-laptime-predictor)) | 0.29-0.57 s and 0.33-0.37 s MAE, on 1-3 races, with laps or stints of the *same race* in training | **0.446 s** forecasting 1-5 laps ahead across all 24 races of an unseen season; their method as a forecaster: 2.549 s |
 | Bi-LSTM pit-stop predictor ([Frontiers in AI, 2025](https://pmc.ncbi.nlm.nih.gov/articles/PMC12626961/)) | per-lap F1 0.81, ROC-AUC 0.988 | 0.27 / 0.876 with information available before the lap; **0.84 / 0.994** once the current lap's time is allowed |
 | Virtual Strategy Engineer ([Heilmeier et al., 2020](https://www.mdpi.com/2076-3417/10/21/7805)) | neural nets that imitate pit decisions inside a race simulator | an explicit optimiser for "should", plus an imitation model for "will" |
@@ -87,6 +87,7 @@ A classifier that sees the lap's own time reproduces the published per-lap pit s
 
 ```
 cache/ (FastF1, offline)
+  -> pitwall/pull.py        FastF1 API -> cache/ (run once; needs the network)
   -> pitwall/build.py       every lap of every 2021-2025 race incl. in/out and SC laps, weather, results
   -> pitwall/features.py    fuel load, stint, traffic gaps, track status, representative-lap filter
   -> pitwall/structural.py  lap-time model (below), one penalised least-squares fit + in-race refits
@@ -94,6 +95,7 @@ cache/ (FastF1, offline)
   -> pitwall/strategy.py    stochastic DP over the rest of the race -> pit now / stay out
   -> pitwall/tune.py        decision parameters chosen on 2024 only
   -> pitwall/evaluate.py    held-out evaluation + baselines -> reports/metrics.json
+                            (pit-decision backtest and classifiers in pitwall/decisions.py)
   -> pitwall/train.py       final fit on all seasons + 30 race-bootstrap refits -> models/pitwall.pkl
 ```
 
@@ -129,13 +131,12 @@ models/               pitwall.pkl (final fitted bundle), pitwall_summary.json (r
 reports/              RESULTS.md, metrics.json, decision_tuning_dev.csv, figures/
 notes/                how_the_model_works.md (model explainer), pitwall_v2_report.md (v2 write-up), build history
 presentation/         Pitwall.pptx + PDF (20-slide story deck), build_deck.py, assets/, fonts/ (OFL)
-scripts/              v1 pipeline and notebook (kept for history; see notes/)
-data/, cache/         gitignored; rebuilt by scripts/data_pull.py (cache) and pitwall/build.py
+data/, cache/         gitignored; rebuilt by pitwall/pull.py (cache) and pitwall/build.py
 ```
 
 ## History
 
-v1 (`scripts/`, July-Sep 2026) built the FastF1 data pipeline and found, through a series of ablations, that an absolute-lap-time Ridge was mostly a circuit lookup. It recovered the first physically sensible degradation numbers with stint- and fuel-aware models. The earlier README concluded that tyre degradation was barely recoverable; the v2 structural model shows that conclusion was wrong. Degradation, fuel and pit loss are all recoverable once base pace is modelled per driver-race and pit/SC laps are kept in the data. See [`notes/pitwall_v2_report.md`](notes/pitwall_v2_report.md) for the full write-up, including three bugs found along the way.
+v1 (July-Sep 2026; its code and notebook live under the git tag `v1`) built the FastF1 data pipeline and found, through a series of ablations, that an absolute-lap-time Ridge was mostly a circuit lookup. It recovered the first physically sensible degradation numbers with stint- and fuel-aware models. The earlier README concluded that tyre degradation was barely recoverable; the v2 structural model shows that conclusion was wrong. Degradation, fuel and pit loss are all recoverable once base pace is modelled per driver-race and pit/SC laps are kept in the data. See [`notes/pitwall_v2_report.md`](notes/pitwall_v2_report.md) for the full write-up, including three bugs found along the way.
 
 ## Credits
 

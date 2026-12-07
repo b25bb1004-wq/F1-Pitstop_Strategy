@@ -1,22 +1,13 @@
 #!/usr/bin/env python3
-"""Export the data behind the Pitwall web app (web/, deployed to GitHub Pages by Actions).
-
-web/public/data/model.json   physics of the final model per circuit (the browser runs the
-                       same dynamic programme as pitwall.strategy)
-web/public/data/races.json   every 2025 test race, lap by lap: actual time, the model's
-                       one-lap-ahead prediction (calibrated only on earlier laps),
-                       tyres, track status, the optimiser's pit-now advantage, the
-                       hybrid classifier's pit probability, and the real stops
-web/public/data/metrics.json headline evaluation numbers
-"""
+"""Export JSON data for the web app (web/public/data/{model,races,metrics}.json)."""
 import json
 import pickle
 
 import numpy as np
 import pandas as pd
 
-from pitwall.evaluate import finite
-from pitwall.config import DRY, MODEL_DIR, REPORT_DIR, ROOT, TEST_YEARS, TRAIN_YEARS, DEV_YEARS
+from pitwall.config import (DEV_YEARS, DRY, MODEL_DIR, PITWALL_DATA, REPORT_DIR,
+                            ROOT, TEST_YEARS, TRAIN_YEARS, finite)
 from pitwall.pitstops import transition_matrix
 from pitwall.strategy import CLIFF, DECISION
 from pitwall.structural import IN_RACE, KNOTS
@@ -66,8 +57,7 @@ def model_json(bundle):
 def races_json(df, bundle):
     """2025 replays with the test-stage model (fitted on 2021-2024 only)."""
     model = bundle["model"]
-    scored = pd.read_parquet(REPORT_DIR / "decisions_test_scored.parquet")
-    scored = scored.set_index(["race_id", "Driver", "lap"])
+    scored = pd.read_parquet(REPORT_DIR / "decisions_test_scored.parquet").set_index(["race_id", "Driver", "lap"])
     out = []
     for rid, race in df[df["year"].isin(TEST_YEARS)].groupby("race_id"):
         if not race["dry_race"].iloc[0]:
@@ -78,13 +68,10 @@ def races_json(df, bundle):
         for n in range(3, int(race["LapNumber"].max()) + 1):
             obs = rep[rep["LapNumber"] < n]
             lap = race[(race["LapNumber"] == n) & race["Compound"].isin(DRY)]
-            if len(obs) < 30 or lap.empty:
-                continue
-            local = model.fit_local(obs, **IN_RACE)
-            pred.loc[lap.index] = model.predict_with_local(lap, local)
+            if len(obs) >= 30 and not lap.empty:
+                pred.loc[lap.index] = model.predict_with_local(lap, model.fit_local(obs, **IN_RACE))
         t0 = race.loc[race["LapNumber"] == 1, "LapStartTime"].min()
         drivers = []
-        finish = race.groupby("Driver")["ClassifiedPosition"].first()
         for drv, d in race.groupby("Driver"):
             laps = []
             for idx, row in d.iterrows():
@@ -98,15 +85,13 @@ def races_json(df, bundle):
                     r(sc["dp_gain"], 2) if sc is not None else None,
                     r(sc["p_pit_call_model"], 3) if sc is not None else None,
                     int(sc["c_pit_call_model"]) if sc is not None else None,
-                    r(row["Time"] - t0, 2) if np.isfinite(row["Time"]) else None,
+                    r(row["Time"] - t0, 2),
                     int(row["Position"]) if np.isfinite(row["Position"]) else None,
                 ])
-            drivers.append({"driver": drv, "team": d["Team"].iloc[0], "finish": str(finish.get(drv, "")),
-                            "laps": laps})
+            drivers.append({"driver": drv, "team": d["Team"].iloc[0], "finish": str(d["ClassifiedPosition"].iloc[0]), "laps": laps})
         drivers.sort(key=lambda x: (int(x["finish"]) if x["finish"].isdigit() else 99, x["driver"]))
         out.append({"race_id": rid, "event": race["event_name"].iloc[0] if "event_name" in race else rid,
-                    "circuit": race["circuit"].iloc[0], "laps": int(race["race_laps"].iloc[0]),
-                    "drivers": drivers})
+                    "circuit": race["circuit"].iloc[0], "laps": int(race["race_laps"].iloc[0]), "drivers": drivers})
     return {"fields": ["lap", "time", "pred", "tyre", "age", "status", "pit", "rep", "gain", "p_call", "call", "t", "pos"],
             "races": out}
 
@@ -117,11 +102,11 @@ def main():
         final = pickle.load(fh)
     (WEB / "model.json").write_text(json.dumps(model_json(final), separators=(",", ":")))
     df = load_features()
-    races = pd.read_parquet(ROOT / "data" / "pitwall" / "races.parquet")
+    races = pd.read_parquet(PITWALL_DATA / "races.parquet")
     df = df.merge(races[["race_id", "event_name"]], on="race_id", how="left")
     test_bundle = fit_bundle(df, list(TRAIN_YEARS) + list(DEV_YEARS), verbose=False)
     (WEB / "races.json").write_text(json.dumps(races_json(df, test_bundle), separators=(",", ":")))
-    metrics = finite(json.load(open(REPORT_DIR / "metrics.json")))
+    metrics = finite(json.loads((REPORT_DIR / "metrics.json").read_text()))
     (WEB / "metrics.json").write_text(json.dumps(metrics, separators=(",", ":"), allow_nan=False))
     for f in ("model.json", "races.json", "metrics.json"):
         print(f, f"{(WEB / f).stat().st_size / 1024:.0f} KB")

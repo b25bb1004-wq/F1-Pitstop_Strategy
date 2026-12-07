@@ -12,8 +12,8 @@ import itertools
 import numpy as np
 import pandas as pd
 
-import pitwall.evaluate as E
 from pitwall.config import DEV_YEARS, REPORT_DIR, TRAIN_YEARS
+from pitwall.decisions import classify_metrics, decision_rows
 from pitwall.structural import IN_RACE
 from pitwall.train import fit_bundle, load_features
 
@@ -21,14 +21,14 @@ from pitwall.train import fit_bundle, load_features
 def main():
     df = load_features()
     b = fit_bundle(df, list(TRAIN_YEARS), verbose=False)
-    dev = sorted(df[df["year"].isin(DEV_YEARS)]["race_id"].unique())
+    dev = sorted(df.loc[df["year"].isin(DEV_YEARS), "race_id"].unique())
     res = []
     for deg_sd, sc in itertools.product([None, 0.01, 0.005, 0.0025], [0.1, 0.3, 0.5, 0.7]):
         local_args = {"deg_sd": deg_sd, "half_life": IN_RACE["half_life"]}
-        rows = E.decision_rows(df, b, dev, in_race=deg_sd is not None, local_args=local_args, sc_ratio=sc)
+        rows = decision_rows(df, b, dev, in_race=deg_sd is not None, local_args=local_args, sc_ratio=sc)
         for margin in [0, 0.5, 1, 2, 3, 4]:
             rows["call"] = (rows["dp_gain"] > margin).astype(int)
-            m = E.classify_metrics(rows, "call")
+            m = classify_metrics(rows, "call")
             comp = np.mean([m["tol2"]["f1"], m["first_call"]["within_2_laps"],
                             m["sc_vsc_balanced_accuracy"]])
             res.append(dict(deg_sd=deg_sd, sc=sc, margin=margin, comp=comp, f1_2=m["tol2"]["f1"],

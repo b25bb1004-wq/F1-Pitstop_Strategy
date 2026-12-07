@@ -1,26 +1,8 @@
-"""Stage 5: the race-strategy optimiser and the "pit now?" decision.
+"""Stage 5: stochastic DP race-strategy optimiser and "pit now?" decision.
 
-The decision is not a classifier. At the start of lap n the car is in state
-
-    (compound c, laps already on this set a, two-compound rule met f, track state s)
-
-with s in {green, SC, VSC}. A backward dynamic program over the remaining laps
-finds the strategy with the lowest *expected* remaining race time:
-
-    V_n(c, a, f, s) = min(  stay:   T(c, a+1) + E[V_{n+1}(c, a+1, f, s')]
-                            pit c': T(c, a+1) + PitLoss(s) + E[V_{n+1}(c', 0, f or c' != c, s')] )
-
-T(c, age) is the structural model's lap time cost of compound c at that tyre
-age (compound offset + degradation curve + cold-tyre lap, scaled to the
-track); fuel and base pace are identical for every strategy so they cancel.
-s' follows the circuit's green/SC/VSC Markov chain, so the optimiser knows a
-Safety Car may arrive and make a stop nearly free, and values "staying out
-for a possible SC" correctly. Finishing a dry race without two compounds costs
-a prohibitive penalty (the regulations require it).
-
-"Pit now" = the optimal action at the current state is to pit this lap. The
-time gain (V_stay - V_pit) is reported, and a bootstrap over refitted
-degradation models gives the probability that pitting now is right.
+State at start of lap n: (compound c, tyre age a, two-compound rule met f, track status s).
+Backward induction minimises expected remaining race time under the circuit's green/SC/VSC
+Markov chain, penalising any finish that has not used two dry compounds.
 """
 from dataclasses import dataclass
 
@@ -33,12 +15,8 @@ BIG = 1e5
 CLIFF = 0.05          # s per 90 s lap per (lap beyond observed stint length)^2
 STATUS = {"green": GREEN, "sc": SC, "vsc": VSC}
 
-# Chosen on the 2024 dev season only (reports/decision_tuning_dev.csv):
-# - the *time* an SC stop costs is ~10% of a green stop once the queue closes
-#   up, but teams behave as if it costs ~50%: track position given away under
-#   the SC is hard to win back on track. The optimiser uses the effective value.
-# - in-race wear-rate updates are shrunk harder than in the historical fit,
-#   so a few noisy early laps cannot trigger an early stop.
+# Effective SC stop cost (fraction of green), chosen on 2024 dev: pure time
+# loss is ~10%, but track position lost under SC makes teams act as if it is ~50%.
 DECISION = {"sc_ratio_eff": 0.5}
 
 
@@ -176,7 +154,7 @@ def window(policy, st, T, horizon=12):
     for k in range(0, min(horizon, N - st.lap) + 1):
         n = st.lap + k
         drive = sum(T[c, min(a + j + 1, A)] for j in range(k))   # laps before the in-lap
-        _, stay, pit = policy[n]
+        pit = policy[n][2]
         ss = s if k == 0 else GREEN
         rows.append((n, drive + pit[c, min(a + k, A), f, ss]))
     best = min(v for _, v in rows)

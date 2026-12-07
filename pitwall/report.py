@@ -2,13 +2,11 @@
 """Render reports/RESULTS.md from reports/metrics.json (no hand-copied numbers)."""
 import json
 
-from pitwall.config import REPORT_DIR
+from pitwall.config import DRY, REPORT_DIR
 
 
 def f(x, nd=3):
-    if x is None:
-        return "n/a"
-    return f"{x:.{nd}f}" if isinstance(x, (int, float)) else str(x)
+    return "n/a" if x is None else f"{x:.{nd}f}" if isinstance(x, (int, float)) else str(x)
 
 
 def pct(x):
@@ -16,7 +14,7 @@ def pct(x):
 
 
 def main():
-    m = json.load(open(REPORT_DIR / "metrics.json"))
+    m = json.loads((REPORT_DIR / "metrics.json").read_text())
     L = []
     w = L.append
     p = m["protocol"]
@@ -30,7 +28,7 @@ def main():
     w("| Quantity | Value |\n|---|---|")
     w(f"| Fuel effect | {f(s['fuel_s_per_kg_per_90s'], 4)} s per kg per 90 s lap "
       f"(~{s['fuel_s_per_kg_per_90s'] * 1.75:.3f} s per lap of fuel burned) |")
-    for c in ("SOFT", "MEDIUM", "HARD"):
+    for c in DRY:
         d = s[f"deg_{c}_lap10_20_30"]
         w(f"| {c}: offset vs fresh MEDIUM / loss at age 10, 20, 30 | {s[f'offset_{c}']:+.3f} s / "
           f"{d[0]:+.2f}, {d[1]:+.2f}, {d[2]:+.2f} s |")
