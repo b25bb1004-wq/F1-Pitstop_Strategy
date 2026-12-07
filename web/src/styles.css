@@ -180,6 +180,27 @@ button.chip:active, .btn:active, .seg button:active { transform: scale(.97); }
 .strip text { font-family: var(--display); }
 .legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 12px; font-size: 13px; color: var(--text-2); }
 .legend span { display: inline-flex; align-items: center; gap: 8px; }
+
+/* Pit window: one column per candidate stop lap, bar height = seconds lost vs the optimal lap.
+   Purple = optimal (timing-screen best), green within 0.5 s, yellow within 2 s, grey costly; white outline = now. */
+.window-bars { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; height: 180px; padding-top: 4px; }
+.window-bars .b { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; min-width: 0; height: 100%; }
+.window-bars .b i { display: block; width: 100%; min-height: 3px; border-radius: 2px 2px 0 0; background: rgba(255, 255, 255, .14); }
+.window-bars .b.best i { background: var(--purple); }
+.window-bars .b.ok i { background: var(--green); }
+.window-bars .b.meh i { background: var(--yellow); }
+.window-bars .b.now i { outline: 1.5px solid var(--text); outline-offset: 2px; }
+.window-bars .b em, .window-bars .b small { font: 500 11px/1 var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.window-bars .b em { font-style: normal; color: var(--text-2); margin-bottom: 6px; }
+.window-bars .b small { color: var(--text-3); margin-top: 8px; }
+.window-bars .b.best em { color: var(--purple); font-weight: 700; }
+.window-bars .b.best small, .window-bars .b.now small { color: var(--text); font-weight: 700; }
+@media (max-width: 760px) {
+  .window-bars { gap: 3px; height: 150px; }
+  /* 16 columns in ~330 px: keep the values that matter (optimal, now) and every other lap label */
+  .window-bars .b:not(.best):not(.now) em { visibility: hidden; }
+  .window-bars .b:nth-child(even):not(.best):not(.now) small { visibility: hidden; }
+}
 .sw { width: 12px; height: 12px; border-radius: 2px; display: inline-block; }
 .sw.ln { height: 2px; width: 16px; }
 
