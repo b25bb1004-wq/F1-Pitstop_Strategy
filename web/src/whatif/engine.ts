@@ -7,7 +7,8 @@
  *   g_n       1 on green laps, 0.35 under SC/VSC (tyre wear matters less at SC pace)
  *   pitShare  a stop's loss split 45/55 over in-lap/out-lap; green loss, x0.5 under SC, x VSC ratio
  * Not modelled: traffic and overtaking difficulty (time gained is assumed to convert to positions). */
-import { lapCostTable, pitLosses, solve, GREEN, SC, VSC } from "../core/pitwall-core.js";
+import { initCore, lapCostTable, pitLosses, solve, GREEN, SC, VSC } from "../core/pitwall-core.js";
+export { initCore };
 
 export type WLap = { lap: number; time: number | null; tyre: string; age: number; status: string; pit: number; rep: number; t: number | null; pos: number | null };
 export type WDriver = { driver: string; team: string; finish: string; laps: WLap[] };

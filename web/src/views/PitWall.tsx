@@ -4,7 +4,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import { Bloom, EffectComposer, Vignette } from "@react-three/postprocessing";
 import gsap from "gsap";
-import { decide } from "../core/pitwall-core.js";
+import { decide, initCore, isCoreReady } from "../core/pitwall-core.js";
 import { Car } from "../three/Car";
 import { CarModel, hasCar } from "../three/CarModel";
 import { Studio } from "../three/Scenes";
@@ -188,9 +188,14 @@ export default function PitWall({ data }: { data: Data }) {
     if (k === "status") emit("wall:status", v);
     if (k === "compound") emit("wall:compound", v);
   };
-  const r = useMemo(() => decide(model, st, { bootstrap: true }), [model, st]);
+  const [ready, setReady] = useState(isCoreReady);
+  useEffect(() => {
+    if (!ready) initCore().then(() => setReady(true));
+  }, [ready]);
+  const r = useMemo(() => (ready ? decide(model, st, { bootstrap: true }) : null), [model, st, ready]);
   const circuits = useMemo(() => Object.keys(model.circuits).sort(), [model]);
-  const root = useReveal("wall");
+  const root = useReveal(ready ? "wall" : "");
+  if (!r) return <div ref={root} />;
   const agree = r.pitNow ? r.pPit : 1 - r.pPit;
   const regime = { green: 0, sc: 1, vsc: 2 }[st.status as "green"];
   const w = r.window, best = w.reduce((m: any, x: any) => (x.delta < m.delta ? x : m), w[0]);

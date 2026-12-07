@@ -1,6 +1,6 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import gsap from "gsap";
-import { degCurve } from "../core/pitwall-core.js";
+import { degCurve, initCore, isCoreReady } from "../core/pitwall-core.js";
 import { Data, TYRE_COLOR, fmt, reducedMotion } from "../data";
 import { Slider, Tyre, useReveal } from "../ui/kit";
 import LineChart, { Series } from "../charts/LineChart";
@@ -17,7 +17,11 @@ export default function TyreLab({ data }: { data: Data }) {
   const [circ, setCirc] = useState("Sakhir");
   const C = model.circuits[circ];
   const [temp, setTemp] = useState(Math.round(C.temp));
-  const root = useReveal("lab");
+  const [ready, setReady] = useState(isCoreReady);
+  useEffect(() => {
+    if (!ready) initCore().then(() => setReady(true));
+  }, [ready]);
+  const root = useReveal(ready ? "lab" : "");
   const big = useRef<SVGPolylineElement>(null);
 
   const maxA = 50;
@@ -38,7 +42,9 @@ export default function TyreLab({ data }: { data: Data }) {
       const len = el.getTotalLength();
       gsap.fromTo(el, { strokeDasharray: len, strokeDashoffset: len }, { strokeDashoffset: 0, duration: 1.4, ease: "expo.out", clearProps: "strokeDasharray,strokeDashoffset" });
     });
-  }, [circ]);
+  }, [circ, ready]);
+
+  if (!ready) return <div ref={root} />;
 
   const ranking = circuits.slice().sort((a, b) => model.circuits[b].pit_green - model.circuits[a].pit_green);
   const pick = (c: string) => { setCirc(c); setTemp(Math.round(model.circuits[c].temp)); };

@@ -10,3 +10,5 @@ reports/*.parquet
 reports/*.log
 web/node_modules/
 web/dist/
+core/target/
+web/public/core.wasm

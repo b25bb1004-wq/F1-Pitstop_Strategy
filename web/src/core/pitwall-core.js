@@ -1,7 +1,46 @@
-/* Pitwall strategy core: a line-for-line port of pitwall/strategy.py (ES module).
- * tests/test_web_core.py imports it in Node and checks it against the Python optimiser. */
-const BIG = 1e5;
+/* Pitwall strategy core (ES module): calls the Rust WebAssembly solver (web/public/core.wasm).
+ * Call and await initCore() before calling solve() or decide(). */
 const GREEN = 0, SC = 1, VSC = 2;
+
+let wasm = null;
+let initPromise = null;
+
+function initCore(wasmUrl = undefined) {
+  if (wasm) return Promise.resolve();
+  if (!initPromise) {
+    initPromise = (async () => {
+      let bytes;
+      if (typeof process !== "undefined" && process.versions?.node) {
+        const fsMod = "node:fs/promises";
+        const urlMod = "node:url";
+        const pathMod = "node:path";
+        const [{ readFile }, { fileURLToPath }, { dirname, resolve }] = await Promise.all([
+          import(/* @vite-ignore */ fsMod),
+          import(/* @vite-ignore */ urlMod),
+          import(/* @vite-ignore */ pathMod),
+        ]);
+        const wasmPath = wasmUrl || resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "public", "core.wasm");
+        bytes = await readFile(wasmPath);
+      } else {
+        const base = (import.meta.env && import.meta.env.BASE_URL) || "/";
+        const url = wasmUrl || `${base}core.wasm`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`Failed to load ${url}: HTTP ${res.status}`);
+        bytes = await res.arrayBuffer();
+      }
+      const { instance } = await WebAssembly.instantiate(bytes);
+      wasm = instance.exports;
+    })().catch((err) => {
+      initPromise = null;
+      throw err;
+    });
+  }
+  return initPromise;
+}
+
+function isCoreReady() {
+  return wasm !== null;
+}
 
 function lapCostTable(model, circ, temp, maxAge, boot) {
   const C = model.circuits[circ];
@@ -33,47 +72,66 @@ function pitLosses(model, circ) {
 }
 
 function solve(T, PL, P, nFrom, N) {
-  const nc = T.length, A1 = T[0].length, A = A1 - 1;
+  if (!wasm) throw new Error("Pitwall WASM core not initialized; await initCore() first.");
+  const nc = T.length, A1 = nc ? T[0].length : 0, A = A1 - 1;
   const size = nc * A1 * 6;
   const id = (c, a, f, s) => ((c * A1 + a) * 2 + f) * 3 + s;
-  let V = new Float64Array(size).fill(BIG);
-  for (let c = 0; c < nc; c++) for (let a = 0; a < A1; a++) for (let s = 0; s < 3; s++) V[id(c, a, 1, s)] = 0;
-  const policy = {};
-  const EV = new Float64Array(size);
-  for (let n = N; n >= nFrom; n--) {
-    for (let base = 0; base < size; base += 3) {
-      for (let s = 0; s < 3; s++) {
-        EV[base + s] = P[s][0] * V[base] + P[s][1] * V[base + 1] + P[s][2] * V[base + 2];
+  const nLaps = Math.max(0, N - nFrom + 1);
+  const total = nLaps * size;
+
+  const tBytes = nc * A1 * 8;
+  const plBytes = 3 * 8;
+  const pBytes = 9 * 8;
+  const vBytes = size * 8;
+  const actBytes = total;
+  const valBytes = total * 8;
+
+  let tPtr = 0, plPtr = 0, pPtr = 0, vPtr = 0, actPtr = 0, stayPtr = 0, pitPtr = 0;
+  try {
+    tPtr = wasm.alloc(tBytes);
+    plPtr = wasm.alloc(plBytes);
+    pPtr = wasm.alloc(pBytes);
+    vPtr = wasm.alloc(vBytes);
+    actPtr = wasm.alloc(actBytes);
+    stayPtr = wasm.alloc(valBytes);
+    pitPtr = wasm.alloc(valBytes);
+
+    const inBuf = wasm.memory.buffer;
+    if (nc * A1 > 0) {
+      const tView = new Float64Array(inBuf, tPtr, nc * A1);
+      for (let c = 0; c < nc; c++) tView.set(T[c], c * A1);
+    }
+    new Float64Array(inBuf, plPtr, 3).set(PL);
+    const pView = new Float64Array(inBuf, pPtr, 9);
+    for (let s = 0; s < 3; s++) pView.set(P[s], s * 3);
+
+    wasm.solve(tPtr, plPtr, pPtr, nc, A1, nLaps, vPtr, actPtr, stayPtr, pitPtr);
+
+    const policy = {};
+    if (nLaps > 0 && size > 0) {
+      const outBuf = wasm.memory.buffer;
+      const allAct = new Int8Array(outBuf, actPtr, total).slice();
+      const allStay = new Float64Array(outBuf, stayPtr, total).slice();
+      const allPit = new Float64Array(outBuf, pitPtr, total).slice();
+      for (let i = 0; i < nLaps; i++) {
+        const off = i * size;
+        policy[nFrom + i] = {
+          action: allAct.subarray(off, off + size),
+          stay: allStay.subarray(off, off + size),
+          pit: allPit.subarray(off, off + size),
+        };
       }
     }
-    const action = new Int8Array(size), stay = new Float64Array(size), pit = new Float64Array(size);
-    const Vn = new Float64Array(size);
-    for (let c = 0; c < nc; c++) {
-      for (let a = 0; a < A1; a++) {
-        const an = Math.min(a + 1, A);
-        const lap = T[c][an];
-        for (let f = 0; f < 2; f++) {
-          for (let s = 0; s < 3; s++) {
-            const k = id(c, a, f, s);
-            const st = lap + EV[id(c, an, f, s)];
-            let best = Infinity, bestC = -1;
-            for (let c2 = 0; c2 < nc; c2++) {
-              const fn = Math.max(f, c2 !== c ? 1 : 0);
-              const v = PL[s] + EV[id(c2, 0, fn, s)];
-              if (v < best) { best = v; bestC = c2; }
-            }
-            const pt = lap + best;
-            stay[k] = st; pit[k] = pt;
-            action[k] = pt < st ? bestC : -1;
-            Vn[k] = Math.min(st, pt);
-          }
-        }
-      }
-    }
-    policy[n] = { action, stay, pit };
-    V = Vn;
+    return { policy, id, A };
+  } finally {
+    wasm.dealloc(tPtr, tBytes);
+    wasm.dealloc(plPtr, plBytes);
+    wasm.dealloc(pPtr, pBytes);
+    wasm.dealloc(vPtr, vBytes);
+    wasm.dealloc(actPtr, actBytes);
+    wasm.dealloc(stayPtr, valBytes);
+    wasm.dealloc(pitPtr, valBytes);
   }
-  return { policy, id, A };
 }
 
 function decide(model, st, opts) {
@@ -153,4 +211,4 @@ function degCurve(model, circ, compound, temp, maxAge) {
   return Array.from(T[i]).map((v) => v / model.circuits[circ].L);
 }
 
-export { decide, solve, lapCostTable, pitLosses, degCurve, GREEN, SC, VSC };
+export { initCore, isCoreReady, decide, solve, lapCostTable, pitLosses, degCurve, GREEN, SC, VSC };

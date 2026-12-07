@@ -32,6 +32,7 @@ def test_whatif_scenarios():
       const fs = await import('node:fs');
       const E = await import({json.dumps((WEB / 'src/whatif/engine.ts').as_uri())});
       const P = await import({json.dumps((WEB / 'src/whatif/parser.ts').as_uri())});
+      await E.initCore();
       const model = JSON.parse(fs.readFileSync({json.dumps(str(WEB / 'public/data/model.json'))}));
       const raw = JSON.parse(fs.readFileSync({json.dumps(str(WEB / 'public/data/races.json'))}));
       const races = raw.races.map((r) => ({{ ...r, drivers: r.drivers.map((d) => ({{ ...d,
