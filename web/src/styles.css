@@ -314,8 +314,7 @@ button.chip:active, .btn:active, .seg button:active { transform: scale(.97); }
 .tbl td { font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--text-2); }
 .tbl td:first-child { font-family: var(--ui); color: var(--text); }
 .tbl tr.us td { color: var(--text); font-weight: 600; background: rgba(225, 6, 0, .07); }
-.tbl tr.us td:first-child { box-shadow: inset 3px 0 0 var(--red); }
-.tbl td.best { color: var(--purple); font-weight: 700; }
+.tbl td.best, .tbl tr.us td.best { color: var(--purple); font-weight: 700; }
 .note { color: var(--text-3); font-size: 13px; margin: 12px 0 0; max-width: 90ch; }
 .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
