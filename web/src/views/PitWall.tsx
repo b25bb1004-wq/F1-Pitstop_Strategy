@@ -51,7 +51,7 @@ function Hotspots({ points, nodes }: { points: number[][]; nodes: React.MutableR
 function Garage({ compound, circuit, lap, laps, age, shown }: any) {
   const [ref, visible] = useVisible<HTMLDivElement>();
   const spin = useRef(0);
-  const [spec, setSpec] = useState(true);
+  const [spec, setSpec] = useState(false);
   // one spec card at a time: the hovered hotspot, else a slow broadcast-style cycle through the car
   const [hot, setHot] = useState<number | null>(null);
   const [auto, setAuto] = useState(0);
@@ -90,7 +90,7 @@ function Garage({ compound, circuit, lap, laps, age, shown }: any) {
       {spec && <ol className="speckey" aria-label="Car specification">{items.map((c, i) => (
         <li key={i} className={i === active ? "on" : ""} onPointerEnter={() => setHot(i)} onPointerLeave={() => setHot(null)}>
           <span className="n">{String(i + 1).padStart(2, "0")}</span>{c.t}</li>))}</ol>}
-      <button className="navbtn" onClick={() => setSpec(!spec)} aria-pressed={spec} style={{ position: "absolute", top: 14, right: 14, zIndex: 12 }}>{spec ? "Hide spec" : "Show spec"}</button>
+      <button className="navbtn" onClick={() => setSpec(!spec)} aria-pressed={spec} style={{ position: "absolute", top: 14, right: 14, zIndex: 12 }}>{spec ? "Hide car parts" : "Show car parts"}</button>
       <div className="hud">
         <div><div className="label">{circuit}</div><div className="display" style={{ font: "700 34px/1 var(--display)" }}>LAP {lap}<span style={{ color: "var(--text-3)", fontSize: 18 }}> / {laps}</span></div></div>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
