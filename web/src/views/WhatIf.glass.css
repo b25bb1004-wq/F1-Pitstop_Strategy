@@ -1,0 +1,71 @@
+/* What If in the glass UI (matches Pit Wall). Every selector is scoped under .v-whatif so nothing leaks to other pages. */
+
+/* ---------- header: calm, like the Pit Wall hero card ---------- */
+.v-whatif .kicker { font: 500 11px var(--ui); letter-spacing: .16em; text-transform: uppercase; color: var(--text-3); }
+.v-whatif .kicker::before { display: none; }
+.v-whatif .title { font: 700 clamp(32px, 3.6vw, 44px)/1.02 var(--display); font-style: normal; text-transform: uppercase; letter-spacing: -.01em; color: #fff; margin: 10px 0 0; }
+.v-whatif .title em { font-style: normal; color: inherit; }
+.v-whatif .lede { color: var(--text-2); max-width: 64ch; font-size: 16px; margin: 10px 0 0; }
+
+/* ---------- panels: glass ---------- */
+.v-whatif .deck {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .02));
+  border: 1px solid rgba(255, 255, 255, .12); border-radius: 18px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .10);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+}
+.v-whatif .deck.cut { clip-path: none; border-radius: 18px; }
+.v-whatif .deck-head .label::before { display: none; }
+
+/* ---------- buttons: skewed red becomes a pill (same as .btn-red in hero.css) ---------- */
+.v-whatif .btn {
+  min-height: 44px; height: auto; padding: 0 22px; border: 0; border-radius: 999px; clip-path: none; transform: none;
+  background: var(--red); color: #fff; box-shadow: 0 8px 30px var(--red-glow);
+  font: 700 13px var(--display); font-style: normal; letter-spacing: .12em; text-transform: uppercase;
+}
+.v-whatif .btn:hover { background: var(--red-hi); }
+.v-whatif .btn:active { transform: scale(.97); }
+.v-whatif .btn:disabled { opacity: .45; box-shadow: none; cursor: default; }
+.v-whatif .play { width: 44px; height: 44px; border-radius: 999px; clip-path: none; background: var(--red); box-shadow: 0 8px 30px var(--red-glow); }
+
+/* secondary: glass pills */
+.v-whatif .chip {
+  min-height: 40px; padding: 0 16px; border-radius: 999px;
+  background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .14); color: var(--text-2);
+}
+.v-whatif button.chip:hover { border-color: rgba(255, 255, 255, .28); color: var(--text); }
+.v-whatif .chip.warn { border-color: #ff8a00; }
+.v-whatif .speed button { min-height: 40px; border-radius: 999px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .14); color: var(--text-2); }
+.v-whatif .speed button:hover { border-color: rgba(255, 255, 255, .28); color: var(--text); }
+.v-whatif .speed button[aria-pressed="true"] { background: var(--red); border-color: var(--red); color: #fff; }
+.v-whatif .seg { border-radius: 999px; background: rgba(11, 11, 16, .62); border: 1px solid rgba(255, 255, 255, .14); }
+.v-whatif .seg button { min-height: 36px; border-radius: 999px; }
+.v-whatif .seg button[aria-pressed="true"] { background: rgba(255, 255, 255, .14); box-shadow: none; }
+.v-whatif .change button { border-radius: 999px; border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .05); min-width: 40px; min-height: 40px; }
+.v-whatif .change button:hover { border-color: rgba(255, 255, 255, .28); color: var(--text); }
+
+/* ---------- inputs ---------- */
+.v-whatif select, .v-whatif input[type=text], .v-whatif input[type=number] {
+  border-radius: 12px; background-color: rgba(0, 0, 0, .35); border: 1px solid rgba(255, 255, 255, .12);
+}
+.v-whatif select:hover, .v-whatif input[type=text]:hover { border-color: rgba(255, 255, 255, .28); }
+.v-whatif select option { background: #0c0c0d; }
+.v-whatif .ask input { height: 58px; border-radius: 14px; background: rgba(0, 0, 0, .35); border: 1px solid rgba(255, 255, 255, .12); border-left: 1px solid rgba(255, 255, 255, .12); }
+.v-whatif .ask input:focus { outline: none; border-color: rgba(255, 255, 255, .32); }
+.v-whatif .ask input:focus-visible { outline: 2px solid var(--red-hi); outline-offset: 2px; }
+.v-whatif .change input[type=number] { background: rgba(0, 0, 0, .35) !important; border: 1px solid rgba(255, 255, 255, .12) !important; border-radius: 12px; }
+
+/* ---------- change rows: glass, no red side bar ---------- */
+.v-whatif .change {
+  border-radius: 12px; background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .10); border-left: 1px solid rgba(255, 255, 255, .10);
+}
+.v-whatif .change-list { gap: 8px; }
+
+/* ---------- narrow screens ---------- */
+@media (max-width: 760px) {
+  .v-whatif .ask { grid-template-columns: minmax(0, 1fr); }
+  .v-whatif .ask .btn { width: 100%; }
+  .v-whatif .title { font-size: 32px; }
+  .v-whatif .chip, .v-whatif .btn, .v-whatif .change button, .v-whatif .speed button, .v-whatif .seg button { min-height: 44px; }
+  .v-whatif .change select, .v-whatif .change input[type=number] { min-height: 44px; }
+}

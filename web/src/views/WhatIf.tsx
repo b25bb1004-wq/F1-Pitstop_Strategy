@@ -11,6 +11,7 @@ import { Change, Result, Stint, runWhatIf } from "../whatif/engine";
 import { describe, parse } from "../whatif/parser";
 import { emit } from "../guide/bus";
 import { DPR, FX, Safe3D } from "../ui/safety";
+import "./WhatIf.glass.css";
 
 const EXAMPLES = [
   "What if Leclerc had followed Pitwall's strategy at Monza?",
@@ -165,10 +166,10 @@ export default function WhatIf({ data }: { data: Data }) {
   };
 
   return (
-    <div ref={root}>
+    <div ref={root} className="v-whatif">
       <div className="view-head rv">
         <div><div className="kicker">What if · counterfactual race engine</div>
-          <h1 className="title">Change one thing. <em>Rerun the race.</em></h1>
+          <h1 className="title">Change one thing. Rerun the race.</h1>
           <p className="lede">Ask about any driver in any 2025 dry race. Pitwall rebuilds that race lap by lap with the change applied, from the driver's real pace, the tyre model and measured pit losses, then races the real car against its what-if twin.</p></div>
       </div>
 
