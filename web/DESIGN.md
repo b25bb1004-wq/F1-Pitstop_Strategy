@@ -30,7 +30,7 @@ to the F1 broadcast-graphics language.
 | Signature | F1 red #e10600 |
 | Real vs what-if, ahead / behind | blue #2a8bdb / red #ff4d45 |
 | Best / good | purple #a855f7 / green #2ba84a |
-| Type | Barlow Condensed (display), Barlow (UI), JetBrains Mono (numbers, tabular) |
+| Type | Saira (display and UI, racing-technical; chosen 2026-12-07 over Barlow), IBM Plex Mono (numbers, tabular) |
 | Motion | GSAP reveals and CSS transitions on named properties; all off under prefers-reduced-motion |
 
 ## Rules applied

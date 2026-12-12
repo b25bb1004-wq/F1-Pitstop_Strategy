@@ -1,16 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import * as THREE from "three";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { OrbitControls } from "@react-three/drei";
-import { Bloom, EffectComposer, Vignette } from "@react-three/postprocessing";
 import gsap from "gsap";
 import { decide, initCore, isCoreReady } from "../core/pitwall-core.js";
-import { Car } from "../three/Car";
-import { CarModel, hasCar } from "../three/CarModel";
-import { Studio } from "../three/Scenes";
+import PitStage from "../three/PitStage";
+import "../hero.css";
 import { Data, TYRE_COLOR, fmt, reducedMotion } from "../data";
 import { Ring, Segmented, Slider, Tyre, useReveal, useVisible } from "../ui/kit";
-import { DPR, FX, Safe3D } from "../ui/safety";
 import { emit } from "../guide/bus";
 
 const SPEC = [
@@ -30,26 +24,10 @@ const PRESETS = [
   ["Silverstone · to the flag", { circuit: "Silverstone", lap: 38, raceLaps: 52, compound: "HARD", tyreAge: 15, status: "green", trackTemp: 40, twoCompounds: true }],
 ] as const;
 
-/* Projects the spec points to screen space every frame and moves plain DOM nodes: one overlay,
- * no per-label React roots, and the active card can always sit on top. */
-function Hotspots({ points, nodes }: { points: number[][]; nodes: React.MutableRefObject<(HTMLDivElement | null)[]> }) {
-  const { camera, size } = useThree();
-  const v = useMemo(() => new THREE.Vector3(), []);
-  useFrame(() => {
-    points.forEach((p, i) => {
-      const el = nodes.current[i];
-      if (!el) return;
-      v.set(p[0] - 0.2, p[1], p[2]).project(camera);
-      const hide = v.z > 1;
-      el.style.visibility = hide ? "hidden" : "visible";
-      el.style.transform = `translate3d(${((v.x + 1) / 2) * size.width}px, ${((1 - v.y) / 2) * size.height}px, 0)`;
-    });
-  });
-  return null;
-}
-
-function Garage({ compound, circuit, lap, laps, age, shown }: any) {
-  const [ref, visible] = useVisible<HTMLDivElement>();
+/* The garage panel is a window onto the page's one 3D stage (PitStage): the car flies in from the hero on scroll and
+ * the spec hotspots are projected into this panel. */
+function Garage({ compound, circuit, lap, laps, age, shown, hero }: any) {
+  const [slot, visible] = useVisible<HTMLDivElement>();
   const spin = useRef(0);
   const [spec, setSpec] = useState(false);
   // one spec card at a time: the hovered hotspot, else a slow broadcast-style cycle through the car
@@ -62,25 +40,11 @@ function Garage({ compound, circuit, lap, laps, age, shown }: any) {
     return () => clearInterval(id);
   }, [spec, hot, visible, items.length]);
   const active = hot ?? auto;
-  const nodes = useRef<(HTMLDivElement | null)[]>([]);
+  const nodes = useRef<(HTMLElement | null)[]>([]);
   return (
-    <div className="deck garage rv" ref={ref} data-explain="garage">
-      <Safe3D label="Garage">{(key, onLost) => (
-      <Canvas key={key} shadows={FX} dpr={DPR} frameloop={visible ? "always" : "never"} camera={{ position: [4.9, 1.8, 5.2], fov: 30 }}
-        onCreated={({ gl }) => { gl.localClippingEnabled = true; onLost(gl); }}>
-        <Studio hdri />
-        <group position={[-0.2, 0, 0]}>
-          {hasCar() ? <CarModel compound={compound} spin={spin} /> : <Car compound={compound} spin={spin} />}
-
-        </group>
-        {spec && <Hotspots points={items.map((c) => c.p)} nodes={nodes} />}
-        <OrbitControls target={[0.1, 0.45, 0]} autoRotate={!reducedMotion()} autoRotateSpeed={0.45} enablePan={false} enableZoom={false}
-          minPolarAngle={0.9} maxPolarAngle={1.45} />
-        {FX && <EffectComposer multisampling={0}>
-          <Bloom mipmapBlur luminanceThreshold={0.6} intensity={0.6} radius={0.6} />
-          <Vignette offset={0.25} darkness={0.7} />
-        </EffectComposer>}
-      </Canvas>)}</Safe3D>
+    <>
+    <PitStage hero={hero} slot={slot} compound={compound} spin={spin} points={spec ? items.map((c) => c.p) : []} nodes={nodes} />
+    <div className="deck garage rv" ref={slot} data-explain="garage">
       {spec && <div className="hots">{items.map((c, i) => (
         <div key={i} ref={(el) => { nodes.current[i] = el; }} className={`hot ${i === active ? "on" : ""}`}>
           <button className="dot" aria-label={`${c.t}: ${c.d}`} onPointerEnter={() => setHot(i)} onPointerLeave={() => setHot(null)}
@@ -99,6 +63,7 @@ function Garage({ compound, circuit, lap, laps, age, shown }: any) {
         </div>
       </div>
     </div>
+    </>
   );
 }
 
@@ -180,8 +145,10 @@ function Radio({ r, st }: any) {
   );
 }
 
-export default function PitWall({ data }: { data: Data }) {
+export default function PitWall({ data, go }: { data: Data; go?: (v: string) => void }) {
   const { model } = data;
+  const hero = useRef<HTMLElement>(null);
+  const pr = data.metrics?.prerace?.test?.prerace_structural, nLaps = data.metrics?.prerace?.test?.n_eval_laps;
   const [st, setSt] = useState<any>({ circuit: "Sakhir", lap: 15, raceLaps: 57, compound: "SOFT", tyreAge: 14, status: "green", trackTemp: 30, twoCompounds: false });
   const set = (k: string, v: any) => {
     setSt((s: any) => ({ ...s, [k]: v, lap: k === "raceLaps" ? Math.min(s.lap, v - 1) : k === "lap" ? v : s.lap }));
@@ -207,13 +174,32 @@ export default function PitWall({ data }: { data: Data }) {
 
   return (
     <div ref={root}>
-      <div className="view-head rv">
-        <div><div className="kicker">Pit wall · live strategy engine</div>
-          <h1 className="title">Box, or <em>stay out?</em></h1>
-          <p className="lede">Set the race state. A stochastic dynamic programme searches every remaining stop lap and compound, knows the circuit's Safety Car odds, and calls it, with 30 bootstrapped models voting on how sure it is.</p></div>
-      </div>
+      <section className="wall-hero" ref={hero} aria-label="Pitwall">
+        <div className="hero-word" aria-hidden="true">PITWALL</div>
+        <div className="hero-word hero-word-fill" aria-hidden="true">PITWALL</div>
+        <div className="hero-shafts" aria-hidden="true"><span /><span /><span /></div>
+        <div className="glass hero-card left">
+          <p className="hero-kicker">Pit wall · strategy model 2021-2025</p>
+          <h1 className="hero-h1">Box or stay out?</h1>
+          <p>A real model trained on every lap from 2021 to 2025 calls your pit stop and shows how sure it is.</p>
+          <div className="hero-actions">
+            <button className="btn-red" onClick={() => document.getElementById("race-state")?.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth" })}>Make the call</button>
+            <button className="btn-ghost" onClick={() => go?.("whatif")}>Ask a what-if</button>
+          </div>
+        </div>
+        <div className="glass hero-card right">
+          <p className="hero-kicker">Tested once on 2025</p>
+          <div className="hero-stats">
+            <div className="hero-stat"><strong>{typeof pr?.r2 === "number" ? pr.r2.toFixed(3) : "–"}</strong><span>R² lap times</span></div>
+            <div className="hero-stat"><strong>{typeof pr?.mae === "number" ? `${pr.mae.toFixed(2)} s` : "–"}</strong><span>Mean error</span></div>
+            <div className="hero-stat"><strong>{typeof nLaps === "number" ? nLaps.toLocaleString("en-US") : "–"}</strong><span>Laps tested</span></div>
+          </div>
+          <button className="text-link" onClick={() => go?.("proof")}>See the proof →</button>
+        </div>
+        <div className="glass scroll-cue" aria-hidden="true"><span /></div>
+      </section>
       <div className="wall">
-        <aside className="deck pad rv" aria-label="Race state">
+        <aside className="deck pad rv" id="race-state" aria-label="Race state">
           <div className="deck-head"><span className="label">Race state</span></div>
           <div className="ctl"><div className="ctl-row"><label htmlFor="c">Circuit</label></div>
             <select id="c" value={st.circuit} onChange={(e) => { const C = model.circuits[e.target.value]; setSt((s: any) => ({ ...s, circuit: e.target.value, raceLaps: C.laps, lap: Math.min(s.lap, C.laps - 1), trackTemp: Math.round(C.temp) })); }}>
@@ -233,7 +219,7 @@ export default function PitWall({ data }: { data: Data }) {
         </aside>
 
         <div className="wall-main">
-          <Garage compound={r.pitNow ? r.fit : st.compound} shown={r.pitNow} circuit={st.circuit} lap={st.lap} laps={st.raceLaps} age={st.tyreAge} />
+          <Garage hero={hero} compound={r.pitNow ? r.fit : st.compound} shown={r.pitNow} circuit={st.circuit} lap={st.lap} laps={st.raceLaps} age={st.tyreAge} />
           <section className={`deck call rv ${r.pitNow ? "box" : ""}`} aria-label="Pit wall call" data-explain="call">
             <Radio r={r} st={st} />
             <div className="figs">
