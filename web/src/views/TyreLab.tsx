@@ -4,6 +4,7 @@ import { degCurve, initCore, isCoreReady } from "../core/pitwall-core.js";
 import { Data, TYRE_COLOR, fmt, reducedMotion } from "../data";
 import { Slider, Tyre, useReveal } from "../ui/kit";
 import LineChart, { Series } from "../charts/LineChart";
+import "./TyreLab.glass.css";
 
 const poly = (pts: [number, number][], w: number, h: number, pad: number, aspect: number) => {
   const s = Math.min(w - 2 * pad, (h - 2 * pad) / aspect);
@@ -49,10 +50,10 @@ export default function TyreLab({ data }: { data: Data }) {
   const ranking = circuits.slice().sort((a, b) => model.circuits[b].pit_green - model.circuits[a].pit_green);
   const pick = (c: string) => { setCirc(c); setTemp(Math.round(model.circuits[c].temp)); };
   return (
-    <div ref={root}>
+    <div ref={root} className="v-lab">
       <div className="view-head rv">
         <div><div className="kicker">Tyre lab · fuel-corrected physics</div>
-          <h1 className="title">What a lap of <em>tyre</em> costs.</h1>
+          <h1 className="title">What a lap of tyre costs.</h1>
           <p className="lede">Degradation learned only from within-race variation, with fuel burn removed: each curve is the lap time a set costs relative to a fresh medium, at this circuit and track temperature.</p></div>
       </div>
       <div className="lab">
