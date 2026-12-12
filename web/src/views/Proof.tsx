@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import gsap from "gsap";
 import { Data, fmt, reducedMotion } from "../data";
 import { CountUp, useReveal } from "../ui/kit";
+import "./Proof.glass.css";
 
 function Bars({ rows, max, unit }: { rows: { name: string; v: number; us?: boolean }[]; max: number; unit: string }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -48,10 +49,10 @@ export default function Proof({ data }: { data: Data }) {
     imitation_basic: "Classifier on tyre + race state", pit_call_model: "Pitwall pit-call model", hybrid_optimiser_features: "Pit-call model + optimiser outputs",
     leaky_current_lap_time: "Leaky: sees the lap's own time" };
   return (
-    <div ref={root}>
+    <div ref={root} className="v-proof">
       <div className="view-head rv">
         <div><div className="kicker">Proof · scored once on 2025</div>
-          <h1 className="title">Tested on a season <em>it never saw.</em></h1>
+          <h1 className="title">Tested on a season it never saw.</h1>
           <p className="lede">Fitted on 2021-2023, every knob tuned on 2024, then all 24 races of 2025 scored once. Whole seasons are held out, so no lap, stint or race of the test year leaks into fitting.</p></div>
       </div>
       <div className="hero-stats">
@@ -95,7 +96,7 @@ export default function Proof({ data }: { data: Data }) {
           ["Physics", `Base pace per driver per race, fuel at ${fmt(data.model.fuel, 4)} s/kg, a tyre curve per compound, wear by circuit and race, traffic. Re-fitted live from laps already driven.`],
           ["Pit loss & SC", "Stops measured from in/out laps; Safety Car stops measured by gap to the leader, because the queue gives most of the loss back."],
           ["The call", "A stochastic dynamic programme over the remaining laps, with the circuit's Safety Car odds and the two-compound rule. 30 bootstrapped refits vote."]].map(([h, p], i) => (
-          <div className="deck pad rv" key={h}><div className="n">0{i + 1}</div><h3>{h}</h3><p>{p}</p></div>
+          <div className="deck pad rv" key={h}><div className="n">Step {i + 1}</div><h3>{h}</h3><p>{p}</p></div>
         ))}
       </section>
     </div>
